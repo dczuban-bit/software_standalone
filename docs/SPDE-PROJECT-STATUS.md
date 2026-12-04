@@ -1,7 +1,7 @@
 # SPDE — Project Status and Master Reference
 
 **Project:** Strategic Portfolio Decision Engine (SPDE)  
-**Status date:** November 30, 2026  
+**Status date:** December 3, 2026
 **Project type:** Standalone investment analysis and portfolio decision-support application
 
 ---
@@ -633,7 +633,7 @@ Prisma configuration is apps/api/prisma.config.ts. apps/api/.env defaults DATABA
 | Path | Intended use |
 |---|---|
 | apps/api/dev.db | Persistent development database; Prisma default |
-| apps/api/prisma/test.db | Automated and migration regression tests |
+| apps/api/prisma/test.db | Existing database; not used by the API test runner |
 | apps/api/dev copy.db, apps/api/prisma/test copy.db, timestamped and named .bak files | Existing copies/backups; not assumed disposable |
 
 Run database scripts from apps/api. The wrapper requires explicit --target dev or --target test for status, verify, and backup. Status/verification open the selected DB read-only. Migration is restricted to dev and creates a timestamped backup first.
@@ -645,7 +645,7 @@ Run database scripts from apps/api. The wrapper requires explicit --target dev o
     pnpm db:backup -- --target dev
     pnpm db:migrate -- --target dev
 
-Migration changes dev.db; run only when intentionally applying a development migration. Never migrate test.db. The API test runner explicitly points to prisma/test.db, and tests write to that database. Do not run tests when database modification is prohibited unless an isolated disposable test DB workflow exists and is authorized. Safety scripts do not intercept every direct Prisma CLI command; do not bypass them casually.
+Migration changes dev.db; run only when intentionally applying a development migration. Never migrate test.db. The API test runner creates a unique SQLite database under the operating-system temporary directory, applies migrations there, runs API tests against it, and removes only the directory it created. It overrides any ambient DATABASE_URL. Direct API Vitest invocation is rejected unless runner-owned database markers are present. Do not bypass these protections casually.
 
 ## 12.3 Current web surface
 
@@ -690,18 +690,19 @@ Limit: arithmetic and criterion metadata exist, but callers supply scores/eviden
 ### SEC financial observations
 
 - SEC import supports active USD stocks on supported US exchanges; excludes ETFs, CDRs, and non-USD securities; defaults to five years and accepts 1–20.
-- Ticker lookup rejects ambiguous SEC ticker matches. Company facts reads configured us-gaap and ifrs-full tags, preserves reported values/provenance, reports unavailable metrics, and persists observations idempotently.
-- Quarter-normalization code can derive standalone quarters from compatible consecutive cumulative observations while preserving source observations.
+- Ticker lookup rejects ambiguous SEC ticker matches. Company Facts reads configured us-gaap and ifrs-full tags, preserves reported values/provenance, reports unavailable metrics, and persists immutable, content-fingerprinted observation versions idempotently.
+- Issuer-level normalized metrics are stored separately from raw observations and instruments. The pipeline normalizes annual, standalone-quarter, and instant facts, and derives supported additive standalone quarters from compatible cumulative observations while preserving every source link.
+- Normalization has deterministic revision selection and authoritative reconciliation. Incomplete imports do not withdraw existing selections; authoritative invalidation retains revisions and provenance while updating explicit selection status/reason.
 
-Limit: SEC route persists reported observations and returns derived quarters as a preview; it does not persist derived periods or normalize them into FinancialRecord. No currency/unit conversion or assessment integration exists. Automated DCF, PE/P/FCF/PEG, technical indicators, news, and forecast acquisition are absent.
+Limits: SEC Company Facts coverage is restricted to supported taxonomies/tags and does not expose every filing context. Currency/unit conversion and assessment integration are absent. EBITDA, free cash flow, and total debt remain unavailable rather than being calculated or aggregated. Automated DCF, PE/P/FCF/PEG, technical indicators, news, and forecast acquisition are absent.
 
 ### Schema and migrations
 
-Prisma schema includes instruments, basket versions/memberships, portfolio snapshots/positions, assessments/category scores/criteria, raw financial observations, normalized financial records, forecasts, valuation analyses, and news/evaluations. Migration history includes initial schema, news significance, active-basket protections, financial observations, basket review, and snapshot account/cash fields. Adapter and DB selection tests exist.
+Prisma schema includes instruments, issuer/provider identities, basket versions/memberships, portfolio snapshots/positions, assessments/category scores/criteria, immutable raw financial observation versions, normalized financial periods/metrics/revisions/source links, the provider-independent metric catalog, legacy FinancialRecord compatibility, forecasts, valuation analyses, and news/evaluations. Migration history includes initial schema, news significance, active-basket protections, financial observations, basket review, snapshot account/cash fields, and financial normalization. The financial normalization migration has been validated only against disposable SQLite databases; dev.db and the existing test.db were not migrated.
 
 ## 13.2 Not yet implemented as automated functionality
 
-The following approved requirements remain roadmap items: complete global and sector allocation engine (including 50/50, 60/40, 75/25 ceiling, conditional excess, category floors/caps); analysis-ready normalized financial history and adequacy/provenance workflow; automated fundamental calculations and valuation models; technical data/indicators; qualitative evidence workflow; forecast analysis; news collection/scoring/urgency; ETF-specific/composition analysis; screening, deep-assessment and reporting UI; portfolio allocation analysis and decision history.
+The following approved requirements remain roadmap items: complete global and sector allocation engine (including 50/50, 60/40, 75/25 ceiling, conditional excess, category floors/caps); financial-data adequacy/reporting workflow and integration with Fundamental & Quantitative assessment; automated fundamental calculations and valuation models; technical data/indicators; qualitative evidence workflow; forecast analysis; news collection/scoring/urgency; ETF-specific/composition analysis; screening, deep-assessment and reporting UI; portfolio allocation analysis and decision history.
 
 # 14. Agreed methodology reference
 
@@ -719,20 +720,20 @@ From repository root:
     pnpm typecheck
     pnpm test
 
-API database-aware tests and DB scripts should be run from apps/api. There, pnpm test invokes scripts/run-tests.ts and explicitly selects file:./prisma/test.db. Prefer it over root Vitest for API tests; the web package has no test script.
+From repository root, pnpm test runs the API suite through scripts/run-tests.ts, then runs the web suite. The API runner creates a fresh SQLite database in the OS temporary directory, applies migrations, overrides any ambient DATABASE_URL, and removes only its own directory. Direct API Vitest invocation without the runner is rejected.
 
-Earlier project history records a user report that Prisma generation, build, and tests passed after basket hardening. That is historical, not a fresh result. Build/tests were not rerun during this documentation audit: tests write to test.db, and this task prohibited database modification. Current build/test success is therefore not independently verified in this audit. Do not claim a fresh pass based on existing dist output. Re-run build when artifact-writing is permitted; run tests only when test DB writes are allowed or an isolated disposable test DB workflow is available.
+The financial data integrity stabilization verification is recorded in section 25.6. Earlier project history records a user report that Prisma generation, build, and tests passed after basket hardening; that remains historical rather than a fresh result.
 
 # 16. Development roadmap
 
 1. Basket review UI: list drafts/memberships, show identity and authorization status, permit explicit one-by-one approval, show validation errors, activate only valid drafts, and review archived versions. Use existing API and preserve the never-auto-authorize invariant.
 2. Portfolio workflow: improve TD import review/reporting as needed; preserve date, account, source, and provisional identity warnings. Resolve unknown/ambiguous exchange data without granting basket authorization. Do not assume cross-account aggregation.
 3. Instrument identity review for symbol, exchange, currency, share class, security type, and CDR status.
-4. Financial data pipeline: normalize SEC facts to analysis-ready annual/quarterly records with provenance and transparent treatment of derived values, units, and currency. Target five complete fiscal years and up to 20 quarters; honor the approved minimum-history and missing-data policy.
+4. Financial data pipeline: improve SEC metric/tag coverage and data adequacy reporting; integrate normalized metrics with Fundamental & Quantitative assessment only under the approved methodology. Target five complete fiscal years and up to 20 quarters; honor the approved minimum-history and missing-data policy.
 5. Implement calculation/evidence workflows for fundamentals, valuation, technical, qualitative, forecasts, and news; keep categories independent and expose evidence, coverage, confidence, and limitations.
 6. Implement the agreed portfolio allocation model and conflict reporting with boundary tests.
 7. Add screening, assessment scorecards, decision status, portfolio analysis, news monitoring, and historical comparison UI while leaving final decisions to the user.
-8. Add focused and end-to-end tests using only prisma/test.db; keep development records untouched.
+8. Add focused and end-to-end tests using only uniquely created disposable databases through the API test runner; keep development and existing test database records untouched.
 
 Target batches of about 20–25 securities where practical without skipping criteria or fabricating data. No paid AI API is assumed; keep deterministic core functionality independent of optional AI. Update this document when requirements are approved or implementation milestones are verified.
 
@@ -742,11 +743,11 @@ Target batches of about 20–25 securities where practical without skipping crit
 
 - The earlier status called basket review the immediate next end-to-end task. Source already implements the basket review lifecycle in the API; the missing piece is the web review interface and end-to-end usability.
 - The earlier roadmap described TD CSV portfolio import as future work. Source now includes a TD CSV preview/import UI and snapshot APIs, with provisional security identification that still requires review.
-- Source contains SEC EDGAR retrieval and raw observation persistence that the earlier implementation inventory did not describe. This is data acquisition, not a completed financial-analysis pipeline.
+- The original November 30 audit described SEC acquisition and raw persistence as incomplete analysis pipeline work. Section 25.5 records the subsequent verified normalization milestone; scoring and valuation integration remain unimplemented.
 - The old status records that a migration was applied to dev and test databases and that build/tests passed. Those are historical user-reported results; this audit inspected migration/source but did not rerun migrations, build, or tests.
 - The approved methodology leaves detailed Forecast & Expectations weights unspecified unless separately approved. Current seed code assigns equal one-third weights to Analyst Forecast, Management Guidance, and SPDE Projection. Record this as a source implementation choice that needs methodology confirmation before treating it as approved policy.
 - Approved shorthand categories include Technical and News; source/API labels are Market & Technical and News & Developments. Keep the labels consistent within an implementation and preserve the mapping in reports.
-- Root package scripts have safety/consistency gaps: root pnpm test invokes Vitest directly without the API runner's explicit test.db URL; use the API test script, which pins prisma/test.db. Root pnpm typecheck delegates recursively, but neither apps/api nor apps/web currently declares a typecheck script. The root dev command filters @spde/web while apps/web's package name is web; verify the workspace filter before relying on root pnpm dev. Do not resolve these configuration discrepancies as part of documentation-only work.
+- Root pnpm test now delegates to the isolated API runner and then the web suite. Root pnpm typecheck delegates recursively, but neither apps/api nor apps/web currently declares a typecheck script. The root dev command filters @spde/web while apps/web's package name is web; verify the workspace filter before relying on root pnpm dev.
 
 End of SPDE project reference — November 30, 2026
 
@@ -1003,3 +1004,17 @@ Remaining limitations:
 - No scoring, valuation, or investment-decision logic consumes these metrics yet.
 
 Recommended next step: review SEC metric/tag mapping coverage and identity-linking procedures before adding additional providers or wiring normalized metrics into the separately governed Fundamental & Quantitative assessment.
+
+## 25.6 Financial data integrity stabilization
+
+This update supersedes earlier status and test notes that describe the API test runner using `apps/api/prisma/test.db`.
+
+The following stabilization changes were implemented and verified:
+
+- Runtime metric-catalog seeding creates missing defaults without resetting existing definitions, mapping metadata, or disabled mappings.
+- Normalization reconciles prior selections only when the input is an authoritative, complete snapshot. Incomplete/default inputs do not withdraw metrics. Authoritative invalidation, reclassification, remapping, unmapping, and ambiguity update explicit selection status/reason while retaining immutable revisions and provenance.
+- Shared-issuer coverage verifies that two instruments associated with one issuer can access the same issuer-level normalized history without duplicating raw observations. `FinancialObservation.instrumentId` continues to identify the acquisition/import instrument.
+- API tests use a unique temporary SQLite database per run, apply migrations only there, and remove only that run's directory. The root test command invokes the isolated API runner before web tests; direct API Vitest invocation is guarded.
+- The SEC dimension-translation framework remains deferred until a provider requiring it is introduced. Selection status is mutable on the normalized metric; a separate append-only selection-decision history is not implemented.
+
+Verification: API TypeScript build passed during the stabilization implementation. The final root `pnpm test` run passed: API 22 files / 136 tests and web 2 files / 13 tests. Seven existing migrations were applied only to the API runner's newly created temporary SQLite database, and its temporary directory was removed. No migration was applied to `dev.db` or the existing `test.db`; no development or existing test database was modified.
