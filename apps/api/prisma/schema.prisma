@@ -1,0 +1,396 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ============================================================
+// INSTRUMENTS AND AUTHORIZED INVESTMENT UNIVERSE
+// ============================================================
+
+model Instrument {
+  id           String   @id @default(cuid())
+  symbol       String
+  name         String
+  instrumentType String // STOCK or ETF
+  exchange     String?
+  currency     String?
+  shareClass   String?
+  isCdr        Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships  BasketMembership[]
+  positions    PortfolioPosition[]
+  assessments Assessment[]
+  financials   FinancialRecord[]
+  financialObservations FinancialObservation[]
+  forecasts    ForecastRecord[]
+  newsLinks    NewsInstrument[]
+
+  @@unique([symbol, exchange])
+  @@index([instrumentType])
+  @@index([isActive])
+}
+
+model BasketVersion {
+  id          String   @id @default(cuid())
+  name        String
+  version     Int
+  status      String   @default("DRAFT")
+  effectiveFrom DateTime?
+  effectiveTo DateTime?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  memberships BasketMembership[]
+
+  @@unique([name, version])
+}
+
+model BasketMembership {
+  id               String @id @default(cuid())
+  basketVersionId  String
+  instrumentId     String
+  basketType       String // STOCK or ETF
+  assignedSector   String?
+  assignedSubsector String?
+  allocationGroup  String?
+  minimumWeight    Float?
+  maximumWeight    Float?
+  isAuthorized     Boolean @default(false)
+
+  basketVersion BasketVersion @relation(fields: [basketVersionId], references: [id], onDelete: Cascade)
+  instrument    Instrument    @relation(fields: [instrumentId], references: [id])
+
+  @@unique([basketVersionId, instrumentId])
+  @@index([instrumentId])
+}
+
+// ============================================================
+// PORTFOLIO SNAPSHOTS
+// ============================================================
+
+model PortfolioSnapshot {
+  id           String   @id @default(cuid())
+  name         String?
+  asOfDate     DateTime
+  source       String?
+  notes        String?
+  accountType  String?  // TFSA or RRSP
+  cashBalance  Float?
+  cashCurrency String?
+  createdAt    DateTime @default(now())
+
+  positions PortfolioPosition[]
+
+  @@index([asOfDate])
+  @@index([accountType])
+}
+
+model PortfolioPosition {
+  id                String @id @default(cuid())
+  snapshotId        String
+  instrumentId      String
+  accountType       String? // TFSA, RRSP, NON_REGISTERED, etc.
+  quantity          Float?
+  marketValue       Float?
+  portfolioWeight   Float?
+  currency          String?
+  isDirectHolding   Boolean @default(true)
+  notes             String?
+
+  snapshot   PortfolioSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  instrument Instrument        @relation(fields: [instrumentId], references: [id])
+
+  @@index([snapshotId])
+  @@index([instrumentId])
+}
+
+// ============================================================
+// ASSESSMENTS
+// ============================================================
+
+model Assessment {
+  id                String   @id @default(cuid())
+  instrumentId      String
+  assessmentDate    DateTime @default(now())
+  methodologyVersion String
+  status            String   @default("DRAFT")
+  decision          String?  // BUY, SELL, or null
+  decisionRationale String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  instrument       Instrument            @relation(fields: [instrumentId], references: [id])
+  categoryScores   CategoryAssessment[]
+  newsEvaluations  NewsEvaluation[]
+  valuation        ValuationAnalysis?
+
+  @@index([instrumentId, assessmentDate])
+  @@index([status])
+}
+
+// Five independent categories. Never merge into a final score.
+model CategoryAssessment {
+  id                    String   @id @default(cuid())
+  assessmentId          String
+  category              String
+  rawScore              Float?
+  adjustedScore         Float?
+  coveragePercentage    Float?
+  confidenceLevel       String?
+  confidenceFactor      Float?
+  intendedWeight        Float?
+  assessedWeight        Float?
+  missingDataSummary    String?
+  limitations           String?
+  createdAt             DateTime @default(now())
+
+  assessment Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  criteria   CriterionResult[]
+
+  @@unique([assessmentId, category])
+}
+
+// ============================================================
+// SCORING CRITERIA
+// ============================================================
+
+model CriterionDefinition {
+  id                  String  @id @default(cuid())
+  category            String
+  key                 String
+  name                String
+  description         String?
+  weight              Float
+  applicableToStocks  Boolean @default(true)
+  applicableToEtfs    Boolean @default(true)
+  sortOrder           Int     @default(0)
+  isActive            Boolean @default(true)
+
+  results CriterionResult[]
+
+  @@unique([category, key])
+  @@index([category, isActive])
+}
+
+model CriterionResult {
+  id                    String  @id @default(cuid())
+  categoryAssessmentId  String
+  criterionDefinitionId String
+  rawScore              Float?
+  appliedWeight         Float?
+  status                String  // SCORED, EXCLUDED, UNAVAILABLE
+  evidence              String?
+  source                String?
+  sourceDate            DateTime?
+  exclusionReason       String?
+
+  categoryAssessment CategoryAssessment @relation(fields: [categoryAssessmentId], references: [id], onDelete: Cascade)
+  criterion          CriterionDefinition @relation(fields: [criterionDefinitionId], references: [id])
+
+  @@unique([categoryAssessmentId, criterionDefinitionId])
+}
+
+// ============================================================
+// FINANCIAL HISTORY - FIVE-YEAR ANALYSIS
+// ============================================================
+
+
+model FinancialObservation {
+  id               String   @id @default(cuid())
+  instrumentId     String
+
+  // Original SEC XBRL fact
+  metric           String
+  taxonomy         String
+  tag              String
+  value            Float
+  unit             String
+
+  // Reporting period
+  periodStart      DateTime?
+  periodEnd        DateTime
+  fiscalYear       Int?
+  fiscalPeriod     String?
+  frame            String?
+
+  // Filing provenance
+  source           String   @default("SEC_EDGAR")
+  sourceUrl        String?
+  filingForm       String?
+  accessionNumber  String?
+  filedAt          DateTime?
+
+  // Stable deduplication key generated by the importer
+  observationKey   String   @unique
+
+  retrievedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+
+instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@index([instrumentId, fiscalYear])
+  @@index([instrumentId, metric, periodEnd])
+  @@index([instrumentId, taxonomy, tag])
+  @@index([accessionNumber])
+}
+
+model FinancialRecord {
+  id                 String   @id @default(cuid())
+  instrumentId       String
+
+  // Reporting period
+  fiscalYear         Int
+  fiscalQuarter      Int?
+  periodType         String   @default("ANNUAL")
+  periodKey          String
+  periodStart        DateTime?
+  periodEnd          DateTime?
+
+  // Income statement
+  revenue            Float?
+  grossProfit        Float?
+  operatingIncome    Float?
+  ebitda             Float?
+  netIncome          Float?
+  earningsPerShare   Float?
+  dilutedEps         Float?
+
+  // Cash flow statement
+  operatingCashFlow  Float?
+  capitalExpenditure Float?
+  freeCashFlow       Float?
+  dividendsPaid      Float?
+  shareRepurchases   Float?
+  stockBasedCompensation Float?
+
+  // Balance sheet
+  totalDebt          Float?
+  cashAndEquivalents Float?
+  totalAssets        Float?
+  totalLiabilities   Float?
+  totalEquity        Float?
+  currentAssets      Float?
+  currentLiabilities Float?
+  sharesOutstanding  Float?
+
+  // Data provenance and units
+  currency           String?
+  unit               String?
+  source             String?
+  sourceUrl          String?
+  filingForm         String?
+  accessionNumber    String?
+  filedAt            DateTime?
+  reportedAt         DateTime?
+  createdAt          DateTime @default(now())
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@unique([instrumentId, periodKey])
+  @@index([instrumentId, fiscalYear])
+  @@index([instrumentId, periodType, fiscalYear])
+}
+
+
+model ForecastRecord {
+  id             String   @id @default(cuid())
+  instrumentId   String
+  fiscalYear     Int
+  metric         String
+  value          Float?
+  currency       String?
+  source         String?
+  recordedAt     DateTime @default(now())
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@index([instrumentId, fiscalYear, metric])
+}
+
+// ============================================================
+// VALUATION AND DCF
+// ============================================================
+
+model ValuationAnalysis {
+  id                 String   @id @default(cuid())
+  assessmentId       String   @unique
+  valuationDate      DateTime @default(now())
+  currentPrice       Float?
+  marketCapitalization Float?
+  enterpriseValue    Float?
+  freeCashFlow       Float?
+  historicalGrowth   Float?
+  forecastGrowth     Float?
+  discountRate       Float   @default(0.11)
+  terminalGrowth     Float   @default(0.03)
+  fairValue          Float?
+  upsidePercentage   Float?
+  sensitivityResults String?
+  assumptions        String?
+  limitations        String?
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// NEWS AND DEVELOPMENTS
+// ============================================================
+
+model NewsItem {
+  id          String   @id @default(cuid())
+  title       String
+  source      String?
+  url         String?
+  publishedAt DateTime?
+  retrievedAt DateTime @default(now())
+  summary     String?
+  eventType   String?
+  sentiment   String?
+  createdAt   DateTime @default(now())
+
+  instruments NewsInstrument[]
+  evaluations NewsEvaluation[]
+
+  @@index([publishedAt])
+  @@index([eventType])
+}
+
+model NewsInstrument {
+  id           String @id @default(cuid())
+  newsItemId   String
+  instrumentId String
+  relationship String? // ISSUER, COMPETITOR, SUPPLIER, CUSTOMER, ETF
+
+  newsItem   NewsItem   @relation(fields: [newsItemId], references: [id], onDelete: Cascade)
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@unique([newsItemId, instrumentId])
+}
+
+model NewsEvaluation {
+  id                 String   @id @default(cuid())
+  assessmentId       String
+  newsItemId         String
+  relevanceScore     Float?
+  financialImpactScore Float?
+  surpriseScore      Float?
+  overallScore       Float?
+  significanceWeight Float @default(1.0)
+  urgency            String? // CRITICAL, HIGH, MODERATE, LOW
+  rationale          String?
+  evaluatedAt        DateTime @default(now())
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  newsItem   NewsItem   @relation(fields: [newsItemId], references: [id])
+
+  @@unique([assessmentId, newsItemId])
+  @@index([urgency])
+}

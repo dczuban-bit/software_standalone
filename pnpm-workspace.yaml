@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  "@prisma/engines": false
+  better-sqlite3: false
+  esbuild: false
+  prisma: false
+overrides:
+  better-sqlite3: 13.2.0

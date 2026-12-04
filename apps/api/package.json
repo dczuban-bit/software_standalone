@@ -1,0 +1,38 @@
+{
+  "name": "@spde/api",
+  "version": "0.1.0",
+  "private": true,
+  "pnpm": {
+    "overrides": {
+      "better-sqlite3": "13.2.0"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "tsx scripts/run-tests.ts",
+    "db:status": "tsx scripts/db-safety.ts status",
+    "db:verify": "tsx scripts/db-safety.ts verify",
+    "db:backup": "tsx scripts/db-safety.ts backup",
+    "db:migrate": "tsx scripts/db-safety.ts migrate-dev"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "better-sqlite3": "13.2.0",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^24.19.4",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

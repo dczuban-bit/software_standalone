@@ -1,0 +1,464 @@
+
+========== apps/api/src/engine/instrument-import.ts ==========
+
+import { prisma } from "../lib/prisma.js";
+
+export type InstrumentType = "STOCK" | "ETF";
+
+export interface InstrumentImportRow {
+  symbol: string;
+  name: string;
+  instrumentType: InstrumentType;
+  exchange?: string;
+  currency?: string;
+  shareClass?: string;
+  isCdr?: boolean;
+  basketType: InstrumentType;
+  assignedSector?: string;
+  assignedSubsector?: string;
+  allocationGroup?: string;
+  minimumWeight?: number;
+  maximumWeight?: number;
+}
+
+export interface BasketImportInput {
+  basketName: string;
+  version: number;
+  effectiveFrom?: Date;
+  notes?: string;
+  rows: InstrumentImportRow[];
+}
+
+export interface ImportResult {
+  basketVersionId: string;
+  basketName: string;
+  version: number;
+  importedInstruments: number;
+  existingInstruments: number;
+  memberships: number;
+}
+
+function normalizeExchange(exchange?: string): string | null {
+  return exchange?.trim().toUpperCase() || null;
+}
+
+export function resolveCurrency(row: InstrumentImportRow): string {
+  const symbol = row.symbol.trim().toUpperCase();
+  const exchange = normalizeExchange(row.exchange);
+  const explicitCurrency = row.currency?.trim().toUpperCase();
+
+  if (row.isCdr) {
+    if (explicitCurrency && explicitCurrency !== "CAD") {
+      throw new Error(
+        `${symbol}: CDR instruments must use CAD currency.`,
+      );
+    }
+
+    return "CAD";
+  }
+
+  if (explicitCurrency) {
+    if (!/^[A-Z]{3}$/.test(explicitCurrency)) {
+      throw new Error(
+        `${symbol}: invalid currency "${explicitCurrency}". Use a three-letter currency code.`,
+      );
+    }
+
+    return explicitCurrency;
+  }
+
+  if (exchange === "NYSE" || exchange === "NASDAQ") {
+    return "USD";
+  }
+
+  if (exchange === "TSX") {
+    return symbol.endsWith(".U") ? "USD" : "CAD";
+  }
+
+  throw new Error(
+    `${symbol}: currency could not be determined for exchange "${exchange ?? "unknown"}". Supply currency explicitly.`,
+  );
+}
+
+function validateRows(rows: InstrumentImportRow[]): void {
+  if (rows.length === 0) {
+    throw new Error("Import must contain at least one instrument.");
+  }
+
+  const seen = new Set<string>();
+
+  for (const [index, row] of rows.entries()) {
+    const line = index + 1;
+
+    if (!row.symbol.trim() || !row.name.trim()) {
+      throw new Error(`Row ${line}: symbol and name are required.`);
+    }
+
+    if (!["STOCK", "ETF"].includes(row.instrumentType)) {
+      throw new Error(`Row ${line}: invalid instrument type.`);
+    }
+
+    if (!["STOCK", "ETF"].includes(row.basketType)) {
+      throw new Error(`Row ${line}: invalid basket type.`);
+    }
+
+    if (row.instrumentType !== row.basketType) {
+      throw new Error(`Row ${line}: instrument type must match basket type.`);
+    }
+
+    if (
+      row.minimumWeight != null &&
+      (!Number.isFinite(row.minimumWeight) || row.minimumWeight < 0)
+    ) {
+      throw new Error(`Row ${line}: invalid minimum weight.`);
+    }
+
+    if (
+      row.maximumWeight != null &&
+      (!Number.isFinite(row.maximumWeight) || row.maximumWeight < 0)
+    ) {
+      throw new Error(`Row ${line}: invalid maximum weight.`);
+    }
+
+    if (
+      row.minimumWeight != null &&
+      row.maximumWeight != null &&
+      row.minimumWeight > row.maximumWeight
+    ) {
+      throw new Error(`Row ${line}: minimum weight exceeds maximum weight.`);
+    }
+
+    const key = `${row.symbol.trim().toUpperCase()}|${normalizeExchange(row.exchange) ?? ""}`;
+
+    if (seen.has(key)) {
+      throw new Error(`Row ${line}: duplicate instrument ${key}.`);
+    }
+
+    seen.add(key);
+  }
+}
+
+export async function importBasket(
+  input: BasketImportInput,
+): Promise<ImportResult> {
+  if (!input.basketName.trim()) {
+    throw new Error("Basket name is required.");
+  }
+
+  if (!Number.isInteger(input.version) || input.version < 1) {
+    throw new Error("Basket version must be a positive integer.");
+  }
+
+  validateRows(input.rows);
+
+  // Resolve currencies before opening the database transaction.
+  const resolvedRows = input.rows.map((row) => ({
+    ...row,
+    symbol: row.symbol.trim().toUpperCase(),
+    exchange: normalizeExchange(row.exchange) ?? undefined,
+    currency: resolveCurrency(row),
+  }));
+
+  return prisma.$transaction(async (tx) => {
+    const existingVersion = await tx.basketVersion.findUnique({
+      where: {
+        name_version: {
+          name: input.basketName,
+          version: input.version,
+        },
+      },
+    });
+
+    if (existingVersion) {
+      throw new Error(
+        `Basket ${input.basketName} version ${input.version} already exists.`,
+      );
+    }
+
+    const basket = await tx.basketVersion.create({
+      data: {
+        name: input.basketName.trim(),
+        version: input.version,
+        status: "DRAFT",
+        effectiveFrom: input.effectiveFrom,
+        notes: input.notes,
+      },
+    });
+
+    let importedInstruments = 0;
+    let existingInstruments = 0;
+
+    for (const row of resolvedRows) {
+      const symbol = row.symbol;
+      const exchange = row.exchange ?? null;
+
+      const instrument = await tx.instrument.findFirst({
+        where: { symbol, exchange },
+      });
+
+      if (instrument) {
+        if (
+          instrument.instrumentType !== row.instrumentType ||
+          instrument.currency !== row.currency ||
+          instrument.shareClass !== (row.shareClass ?? null) ||
+          instrument.isCdr !== (row.isCdr ?? false)
+        ) {
+          throw new Error(
+            `Existing instrument ${symbol} has conflicting instrument details. ` +
+            `Stored currency: ${instrument.currency ?? "missing"}; ` +
+            `import currency: ${row.currency}.`,
+          );
+        }
+
+        existingInstruments++;
+      } else {
+        await tx.instrument.create({
+          data: {
+            symbol,
+            name: row.name.trim(),
+            instrumentType: row.instrumentType,
+            exchange,
+            currency: row.currency,
+            shareClass: row.shareClass ?? null,
+            isCdr: row.isCdr ?? false,
+          },
+        });
+
+        importedInstruments++;
+      }
+
+      await tx.basketMembership.create({
+        data: {
+          basketVersionId: basket.id,
+          instrumentId: instrument?.id ?? (
+            await tx.instrument.findFirstOrThrow({
+              where: { symbol, exchange },
+              select: { id: true },
+            })
+          ).id,
+          basketType: row.basketType,
+          assignedSector: row.assignedSector,
+          assignedSubsector: row.assignedSubsector,
+          allocationGroup: row.allocationGroup,
+          minimumWeight: row.minimumWeight,
+          maximumWeight: row.maximumWeight,
+          isAuthorized: true,
+        },
+      });
+    }
+
+    return {
+      basketVersionId: basket.id,
+      basketName: basket.name,
+      version: basket.version,
+      importedInstruments,
+      existingInstruments,
+      memberships: resolvedRows.length,
+    };
+  });
+}
+
+========== apps/api/src/engine/basket-validation.ts ==========
+
+import { prisma } from "../lib/prisma.js";
+
+export interface BasketValidationResult {
+  valid: boolean;
+  instrumentCount: number;
+  stockCount: number;
+  etfCount: number;
+  errors: string[];
+}
+
+interface ValidationMembership {
+  isAuthorized: boolean;
+  basketType: string;
+  minimumWeight: number | null;
+  maximumWeight: number | null;
+  instrument: {
+    symbol: string;
+    isActive: boolean;
+    instrumentType: string;
+    currency: string | null;
+    exchange: string | null;
+    isCdr: boolean;
+    shareClass: string | null;
+  };
+}
+
+interface MembershipInspection {
+  errors: string[];
+  stockCount: number;
+  etfCount: number;
+}
+
+function inspectMemberships(
+  memberships: ValidationMembership[]
+): MembershipInspection {
+  const errors: string[] = [];
+  let stockCount = 0;
+  let etfCount = 0;
+
+  if (memberships.length === 0) {
+    errors.push("The basket contains no instruments.");
+  }
+
+  for (const membership of memberships) {
+    const instrument = membership.instrument;
+
+    if (!membership.isAuthorized) {
+      errors.push(`${instrument.symbol}: instrument is not authorized.`);
+    }
+
+    if (!instrument.isActive) {
+      errors.push(`${instrument.symbol}: instrument is inactive.`);
+    }
+
+    if (
+      membership.basketType !== "STOCK" &&
+      membership.basketType !== "ETF"
+    ) {
+      errors.push(
+        `${instrument.symbol}: invalid basket type '${membership.basketType}'.`
+      );
+    } else if (membership.basketType === "STOCK") {
+      stockCount++;
+    } else {
+      etfCount++;
+    }
+
+    if (instrument.instrumentType !== membership.basketType) {
+      errors.push(
+        `${instrument.symbol}: instrument type does not match basket type.`
+      );
+    }
+
+    if (!instrument.currency?.trim()) {
+      errors.push(`${instrument.symbol}: currency is missing.`);
+    }
+
+    if (!instrument.exchange?.trim()) {
+      errors.push(`${instrument.symbol}: exchange is missing.`);
+    }
+
+    if (instrument.isCdr && !instrument.shareClass?.trim()) {
+      errors.push(`${instrument.symbol}: CDR share class is missing.`);
+    }
+
+    const hasMinimum = membership.minimumWeight !== null;
+    const hasMaximum = membership.maximumWeight !== null;
+
+    if (
+      hasMinimum !== hasMaximum ||
+      (hasMinimum &&
+        hasMaximum &&
+        (
+          !Number.isFinite(membership.minimumWeight) ||
+          !Number.isFinite(membership.maximumWeight) ||
+          membership.minimumWeight! < 0 ||
+          membership.maximumWeight! < membership.minimumWeight! ||
+          membership.maximumWeight! > 100
+        ))
+    ) {
+      errors.push(`${instrument.symbol}: allocation limits are invalid.`);
+    }
+  }
+
+  return { errors, stockCount, etfCount };
+}
+
+function toValidationResult(
+  errors: string[],
+  instrumentCount: number,
+  stockCount: number,
+  etfCount: number
+): BasketValidationResult {
+  return {
+    valid: errors.length === 0,
+    instrumentCount,
+    stockCount,
+    etfCount,
+    errors,
+  };
+}
+
+export async function validateBasket(
+  basketVersionId: string
+): Promise<BasketValidationResult> {
+  const basket = await prisma.basketVersion.findUnique({
+    where: { id: basketVersionId },
+    include: {
+      memberships: {
+        include: {
+          instrument: true,
+        },
+      },
+    },
+  });
+
+  if (!basket) {
+    return toValidationResult(
+      ["Basket version was not found."],
+      0,
+      0,
+      0
+    );
+  }
+
+  const result = inspectMemberships(basket.memberships);
+
+  return toValidationResult(
+    result.errors,
+    basket.memberships.length,
+    result.stockCount,
+    result.etfCount
+  );
+}
+
+export async function activateBasket(
+  basketVersionId: string
+): Promise<BasketValidationResult> {
+  return prisma.$transaction(async (tx) => {
+    const basket = await tx.basketVersion.findUnique({
+      where: { id: basketVersionId },
+      include: {
+        memberships: {
+          include: {
+            instrument: true,
+          },
+        },
+      },
+    });
+
+    if (!basket) {
+      throw new Error("Basket version was not found.");
+    }
+
+    if (basket.status !== "DRAFT") {
+      throw new Error("Only draft basket versions can be activated.");
+    }
+
+    const result = inspectMemberships(basket.memberships);
+
+    if (result.errors.length > 0) {
+      throw new Error(
+        `Basket validation failed: ${result.errors.join(" ")}`
+      );
+    }
+
+    await tx.basketVersion.update({
+      where: { id: basketVersionId },
+      data: {
+        status: "ACTIVE",
+        effectiveFrom: basket.effectiveFrom ?? new Date(),
+      },
+    });
+
+    return toValidationResult(
+      [],
+      basket.memberships.length,
+      result.stockCount,
+      result.etfCount
+    );
+  });
+}

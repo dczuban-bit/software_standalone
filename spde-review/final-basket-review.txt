@@ -1,0 +1,563 @@
+
+========== apps/api/src/routes/basket-routes.ts ==========
+
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { importBasket } from "../engine/instrument-import.js";
+import { activateBasket, validateBasket } from "../engine/basket-validation.js";
+
+const instrumentRowSchema = z.object({
+  symbol: z.string().min(1),
+  name: z.string().min(1),
+  instrumentType: z.enum(["STOCK", "ETF"]),
+  basketType: z.enum(["STOCK", "ETF"]),
+  exchange: z.string().optional(),
+  currency: z.string().optional(),
+  shareClass: z.string().optional(),
+  isCdr: z.boolean().optional(),
+  assignedSector: z.string().optional(),
+  assignedSubsector: z.string().optional(),
+  allocationGroup: z.string().optional(),
+  minimumWeight: z.number().nonnegative().optional(),
+  maximumWeight: z.number().nonnegative().optional(),
+});
+
+const importSchema = z.object({
+  basketName: z.string().min(1),
+  version: z.number().int().positive(),
+  effectiveFrom: z.coerce.date().optional(),
+  notes: z.string().optional(),
+  rows: z.array(instrumentRowSchema).min(1),
+});
+
+const BASKET_NOT_FOUND = "Basket version was not found.";
+
+export async function basketRoutes(app: FastifyInstance) {
+  app.post("/baskets/import", async (request, reply) => {
+    const parsed = importSchema.safeParse(request.body);
+
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: "Invalid basket import",
+        details: parsed.error.issues,
+      });
+    }
+
+    try {
+      const result = await importBasket(parsed.data);
+      return reply.code(201).send(result);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Import failed";
+
+      return reply.code(409).send({ error: message });
+    }
+  });
+
+  app.get("/baskets/:id/validation", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    try {
+      const result = await validateBasket(id);
+
+      if (result.errors.includes(BASKET_NOT_FOUND)) {
+        return reply.code(404).send({
+          error: BASKET_NOT_FOUND,
+        });
+      }
+
+      return reply.code(200).send(result);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Validation failed";
+
+      return reply.code(500).send({ error: message });
+    }
+  });
+
+  app.post("/baskets/:id/activate", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    try {
+      const result = await activateBasket(id);
+
+      if (result.errors.includes(BASKET_NOT_FOUND)) {
+        return reply.code(404).send({
+          error: BASKET_NOT_FOUND,
+        });
+      }
+
+      if (!result.valid) {
+        return reply.code(409).send(result);
+      }
+
+      return reply.code(200).send(result);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Activation failed";
+
+      return reply.code(500).send({ error: message });
+    }
+  });
+}
+
+========== apps/api/prisma/schema.prisma ==========
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ============================================================
+// INSTRUMENTS AND AUTHORIZED INVESTMENT UNIVERSE
+// ============================================================
+
+model Instrument {
+  id           String   @id @default(cuid())
+  symbol       String
+  name         String
+  instrumentType String // STOCK or ETF
+  exchange     String?
+  currency     String?
+  shareClass   String?
+  isCdr        Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships  BasketMembership[]
+  positions    PortfolioPosition[]
+  assessments Assessment[]
+  financials   FinancialRecord[]
+  financialObservations FinancialObservation[]
+  forecasts    ForecastRecord[]
+  newsLinks    NewsInstrument[]
+
+  @@unique([symbol, exchange])
+  @@index([instrumentType])
+  @@index([isActive])
+}
+
+model BasketVersion {
+  id          String   @id @default(cuid())
+  name        String
+  version     Int
+  status      String   @default("DRAFT")
+  effectiveFrom DateTime?
+  effectiveTo DateTime?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  memberships BasketMembership[]
+
+  @@unique([name, version])
+}
+
+model BasketMembership {
+  id               String @id @default(cuid())
+  basketVersionId  String
+  instrumentId     String
+  basketType       String // STOCK or ETF
+  assignedSector   String?
+  assignedSubsector String?
+  allocationGroup  String?
+  minimumWeight    Float?
+  maximumWeight    Float?
+  isAuthorized     Boolean @default(true)
+
+  basketVersion BasketVersion @relation(fields: [basketVersionId], references: [id], onDelete: Cascade)
+  instrument    Instrument    @relation(fields: [instrumentId], references: [id])
+
+  @@unique([basketVersionId, instrumentId])
+  @@index([instrumentId])
+}
+
+// ============================================================
+// PORTFOLIO SNAPSHOTS
+// ============================================================
+
+model PortfolioSnapshot {
+  id           String   @id @default(cuid())
+  name         String?
+  asOfDate     DateTime
+  source       String?
+  notes        String?
+  accountType  String?  // TFSA or RRSP
+  cashBalance  Float?
+  cashCurrency String?
+  createdAt    DateTime @default(now())
+
+  positions PortfolioPosition[]
+
+  @@index([asOfDate])
+  @@index([accountType])
+}
+
+model PortfolioPosition {
+  id                String @id @default(cuid())
+  snapshotId        String
+  instrumentId      String
+  accountType       String? // TFSA, RRSP, NON_REGISTERED, etc.
+  quantity          Float?
+  marketValue       Float?
+  portfolioWeight   Float?
+  currency          String?
+  isDirectHolding   Boolean @default(true)
+  notes             String?
+
+  snapshot   PortfolioSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  instrument Instrument        @relation(fields: [instrumentId], references: [id])
+
+  @@index([snapshotId])
+  @@index([instrumentId])
+}
+
+// ============================================================
+// ASSESSMENTS
+// ============================================================
+
+model Assessment {
+  id                String   @id @default(cuid())
+  instrumentId      String
+  assessmentDate    DateTime @default(now())
+  methodologyVersion String
+  status            String   @default("DRAFT")
+  decision          String?  // BUY, SELL, or null
+  decisionRationale String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  instrument       Instrument            @relation(fields: [instrumentId], references: [id])
+  categoryScores   CategoryAssessment[]
+  newsEvaluations  NewsEvaluation[]
+  valuation        ValuationAnalysis?
+
+  @@index([instrumentId, assessmentDate])
+  @@index([status])
+}
+
+// Five independent categories. Never merge into a final score.
+model CategoryAssessment {
+  id                    String   @id @default(cuid())
+  assessmentId          String
+  category              String
+  rawScore              Float?
+  adjustedScore         Float?
+  coveragePercentage    Float?
+  confidenceLevel       String?
+  confidenceFactor      Float?
+  intendedWeight        Float?
+  assessedWeight        Float?
+  missingDataSummary    String?
+  limitations           String?
+  createdAt             DateTime @default(now())
+
+  assessment Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  criteria   CriterionResult[]
+
+  @@unique([assessmentId, category])
+}
+
+// ============================================================
+// SCORING CRITERIA
+// ============================================================
+
+model CriterionDefinition {
+  id                  String  @id @default(cuid())
+  category            String
+  key                 String
+  name                String
+  description         String?
+  weight              Float
+  applicableToStocks  Boolean @default(true)
+  applicableToEtfs    Boolean @default(true)
+  sortOrder           Int     @default(0)
+  isActive            Boolean @default(true)
+
+  results CriterionResult[]
+
+  @@unique([category, key])
+  @@index([category, isActive])
+}
+
+model CriterionResult {
+  id                    String  @id @default(cuid())
+  categoryAssessmentId  String
+  criterionDefinitionId String
+  rawScore              Float?
+  appliedWeight         Float?
+  status                String  // SCORED, EXCLUDED, UNAVAILABLE
+  evidence              String?
+  source                String?
+  sourceDate            DateTime?
+  exclusionReason       String?
+
+  categoryAssessment CategoryAssessment @relation(fields: [categoryAssessmentId], references: [id], onDelete: Cascade)
+  criterion          CriterionDefinition @relation(fields: [criterionDefinitionId], references: [id])
+
+  @@unique([categoryAssessmentId, criterionDefinitionId])
+}
+
+// ============================================================
+// FINANCIAL HISTORY - FIVE-YEAR ANALYSIS
+// ============================================================
+
+
+model FinancialObservation {
+  id               String   @id @default(cuid())
+  instrumentId     String
+
+  // Original SEC XBRL fact
+  metric           String
+  taxonomy         String
+  tag              String
+  value            Float
+  unit             String
+
+  // Reporting period
+  periodStart      DateTime?
+  periodEnd        DateTime
+  fiscalYear       Int?
+  fiscalPeriod     String?
+  frame            String?
+
+  // Filing provenance
+  source           String   @default("SEC_EDGAR")
+  sourceUrl        String?
+  filingForm       String?
+  accessionNumber  String?
+  filedAt          DateTime?
+
+  // Stable deduplication key generated by the importer
+  observationKey   String   @unique
+
+  retrievedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+
+instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@index([instrumentId, fiscalYear])
+  @@index([instrumentId, metric, periodEnd])
+  @@index([instrumentId, taxonomy, tag])
+  @@index([accessionNumber])
+}
+
+model FinancialRecord {
+  id                 String   @id @default(cuid())
+  instrumentId       String
+
+  // Reporting period
+  fiscalYear         Int
+  fiscalQuarter      Int?
+  periodType         String   @default("ANNUAL")
+  periodKey          String
+  periodStart        DateTime?
+  periodEnd          DateTime?
+
+  // Income statement
+  revenue            Float?
+  grossProfit        Float?
+  operatingIncome    Float?
+  ebitda             Float?
+  netIncome          Float?
+  earningsPerShare   Float?
+  dilutedEps         Float?
+
+  // Cash flow statement
+  operatingCashFlow  Float?
+  capitalExpenditure Float?
+  freeCashFlow       Float?
+  dividendsPaid      Float?
+  shareRepurchases   Float?
+  stockBasedCompensation Float?
+
+  // Balance sheet
+  totalDebt          Float?
+  cashAndEquivalents Float?
+  totalAssets        Float?
+  totalLiabilities   Float?
+  totalEquity        Float?
+  currentAssets      Float?
+  currentLiabilities Float?
+  sharesOutstanding  Float?
+
+  // Data provenance and units
+  currency           String?
+  unit               String?
+  source             String?
+  sourceUrl          String?
+  filingForm         String?
+  accessionNumber    String?
+  filedAt            DateTime?
+  reportedAt         DateTime?
+  createdAt          DateTime @default(now())
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@unique([instrumentId, periodKey])
+  @@index([instrumentId, fiscalYear])
+  @@index([instrumentId, periodType, fiscalYear])
+}
+
+
+model ForecastRecord {
+  id             String   @id @default(cuid())
+  instrumentId   String
+  fiscalYear     Int
+  metric         String
+  value          Float?
+  currency       String?
+  source         String?
+  recordedAt     DateTime @default(now())
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@index([instrumentId, fiscalYear, metric])
+}
+
+// ============================================================
+// VALUATION AND DCF
+// ============================================================
+
+model ValuationAnalysis {
+  id                 String   @id @default(cuid())
+  assessmentId       String   @unique
+  valuationDate      DateTime @default(now())
+  currentPrice       Float?
+  marketCapitalization Float?
+  enterpriseValue    Float?
+  freeCashFlow       Float?
+  historicalGrowth   Float?
+  forecastGrowth     Float?
+  discountRate       Float   @default(0.11)
+  terminalGrowth     Float   @default(0.03)
+  fairValue          Float?
+  upsidePercentage   Float?
+  sensitivityResults String?
+  assumptions        String?
+  limitations        String?
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// NEWS AND DEVELOPMENTS
+// ============================================================
+
+model NewsItem {
+  id          String   @id @default(cuid())
+  title       String
+  source      String?
+  url         String?
+  publishedAt DateTime?
+  retrievedAt DateTime @default(now())
+  summary     String?
+  eventType   String?
+  sentiment   String?
+  createdAt   DateTime @default(now())
+
+  instruments NewsInstrument[]
+  evaluations NewsEvaluation[]
+
+  @@index([publishedAt])
+  @@index([eventType])
+}
+
+model NewsInstrument {
+  id           String @id @default(cuid())
+  newsItemId   String
+  instrumentId String
+  relationship String? // ISSUER, COMPETITOR, SUPPLIER, CUSTOMER, ETF
+
+  newsItem   NewsItem   @relation(fields: [newsItemId], references: [id], onDelete: Cascade)
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@unique([newsItemId, instrumentId])
+}
+
+model NewsEvaluation {
+  id                 String   @id @default(cuid())
+  assessmentId       String
+  newsItemId         String
+  relevanceScore     Float?
+  financialImpactScore Float?
+  surpriseScore      Float?
+  overallScore       Float?
+  significanceWeight Float @default(1.0)
+  urgency            String? // CRITICAL, HIGH, MODERATE, LOW
+  rationale          String?
+  evaluatedAt        DateTime @default(now())
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  newsItem   NewsItem   @relation(fields: [newsItemId], references: [id])
+
+  @@unique([assessmentId, newsItemId])
+  @@index([urgency])
+}
+
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:1:
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:2:-- Prevent changes to active basket versions.
+> apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:3:CREATE TRIGGER protect_active_basket_update
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:4:BEFORE UPDATE ON BasketVersion
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:5:WHEN OLD.status = 'ACTIVE'
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:6:BEGIN
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:7:  SELECT RAISE(ABORT, 'Active basket versions are immutable.');
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:8:END;
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:9:
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:10:CREATE TRIGGER protect_active_basket_delete
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:11:BEFORE DELETE ON BasketVersion
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:12:WHEN OLD.status = 'ACTIVE'
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:13:BEGIN
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:14:  SELECT RAISE(ABORT, 'Active basket versions cannot be deleted.');
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:15:END;
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:16:
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:17:-- Prevent membership changes on active baskets.
+> apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:18:CREATE TRIGGER protect_active_membership_insert
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:19:BEFORE INSERT ON BasketMembership
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:20:WHEN EXISTS (
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:21:  SELECT 1 FROM BasketVersion
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:22:  WHERE id = NEW.basketVersionId AND status = 'ACTIVE'
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:23:)
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:24:BEGIN
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:25:  SELECT RAISE(ABORT, 'Cannot add memberships to an active basket.');
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:26:END;
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:27:
+> apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:28:CREATE TRIGGER protect_active_membership_update
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:29:BEFORE UPDATE ON BasketMembership
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:30:WHEN EXISTS (
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:31:  SELECT 1 FROM BasketVersion
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:32:  WHERE id = OLD.basketVersionId AND status = 'ACTIVE'
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:33:)
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:34:BEGIN
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:35:  SELECT RAISE(ABORT, 'Cannot modify memberships in an active basket.');
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:36:END;
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:37:
+> apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:38:CREATE TRIGGER protect_active_membership_delete
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:39:BEFORE DELETE ON BasketMembership
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:40:WHEN EXISTS (
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:41:  SELECT 1 FROM BasketVersion
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:42:  WHERE id = OLD.basketVersionId AND status = 'ACTIVE'
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:43:)
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:44:BEGIN
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:45:  SELECT RAISE(ABORT, 'Cannot delete memberships from an active basket.');
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:46:END;
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:47:
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:48:-- Protect instrument identity fields used by active baskets.
+> apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:49:CREATE TRIGGER protect_active_instrument_identity
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:50:BEFORE UPDATE OF symbol, exchange, currency, shareClass, isCdr, instrumentType
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:51:ON Instrument
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:52:WHEN EXISTS (
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:53:  SELECT 1
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:54:  FROM BasketMembership bm
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:55:  JOIN BasketVersion bv ON bv.id = bm.basketVersionId
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:56:  WHERE bm.instrumentId = OLD.id AND bv.status = 'ACTIVE'
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:57:)
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:58:BEGIN
+  apps\api\prisma\migrations\20261128043520_protect_active_baskets\migration.sql:59:  SELECT RAISE(ABORT, 'Cannot change instrument identity while referenced by an active basket.');
+
+
+
