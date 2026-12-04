@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @spde/api --filter @spde/web dev",
     "build": "pnpm -r build",
-    "test": "vitest run --no-file-parallelism --maxWorkers=1 --minWorkers=1",
+    "test": "pnpm --filter @spde/api test && pnpm --filter web test",
     "typecheck": "pnpm -r typecheck"
   }
 }

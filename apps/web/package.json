@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "../api/node_modules/.bin/vitest run --no-file-parallelism --maxWorkers=1",
+    "test": "node ../api/node_modules/vitest/vitest.mjs run --no-file-parallelism --maxWorkers=1",
     "lint": "oxlint",
     "preview": "vite preview"
   },
