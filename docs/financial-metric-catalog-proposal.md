@@ -6,7 +6,7 @@
 
 ## 1. Executive summary
 
-SPDE already has the right architectural foundation for provider-independent financial data: issuer-level `FinancialPeriod`, a canonical metric definition, provider mappings, dimension-aware normalized metric identities, immutable revisions, and source links. Keep that architecture.
+SPDE already has the right architectural foundation for provider-independent financial data: issuer-level `FinancialPeriod`, a canonical metric definition, provider mappings, dimension-aware normalized metric identities, immutable revisions, and source links. Keep that architecture. The approved direction is for version-controlled application configuration to be authoritative for metric definitions, formulas and provider mappings, with database persistence of the deployed definitions and mappings.
 
 The current catalog is not yet a complete definition of SPDE's financial needs. The runtime defaults define 23 keys, but they mostly identify a display name, period kind, value kind, and a sign-preservation rule. Every default has a null canonical unit. Several keys have no SEC concept mapping, and the SEC extraction list is maintained separately from the mapping seed. The current definitions do not specify metric semantics, canonical dimensions, formulas, required operands, coverage expectations, or history requirements.
 
@@ -19,7 +19,7 @@ The proposed catalog separates:
 
 The catalog below is intentionally broader than SEC Company Facts. Its availability classifications are planning estimates, not issuer-level coverage guarantees or approval to add mappings. No new SEC concept mapping is proposed as an implementation change.
 
-Important open decisions before mapping expansion include sign normalization, consolidation and attribution scope, lease treatment in debt, exact EBITDA/ROIC definitions, treatment of non-GAAP adjusted EBITDA, financial-period support for trailing-twelve-month inputs, and whether market/valuation inputs belong in this issuer financial catalog.
+The approved direction resolves the catalog boundaries, raw-sign preservation, standard versus lease-inclusive debt, standard EBITDA, adjusted EBITDA separation, and exclusion of market/valuation/forecast inputs. Remaining decisions are recorded in [financial-metric-catalog-decisions.md](./financial-metric-catalog-decisions.md); no SEC mapping is approved merely by its appearance in this proposal.
 
 ## 2. Audit of the existing implementation
 
@@ -36,7 +36,7 @@ The existing models are in [schema.prisma](../apps/api/prisma/schema.prisma):
 - `FinancialMetricSource` records the observation versions used by each revision.
 - The legacy `FinancialRecord` remains separate and unchanged. It has nullable float columns for some of the same measures (including EBITDA, FCF and total debt); those compatibility fields are not proof that the normalized pipeline currently supplies them.
 
-The existing shape can represent the proposed dimensions, values, currencies and provenance; this proposal does not identify a schema change as a prerequisite. However, the current catalog-definition fields are too sparse to express the full catalog policy. In particular, the schema has no definition text, formula/source requirements, history relevance, essentiality, or coverage metadata. `expectedPeriodKind`, `valueKind` and related catalog fields are strings rather than constrained enums. A later implementation decision must determine whether policy metadata belongs in version-controlled application definitions or requires an additive schema change. Do not start that schema work before the catalog semantics are approved.
+The existing shape can represent the proposed dimensions, values, currencies and source-observation provenance; this proposal does not identify a schema change as a prerequisite. The approved design keeps full metric definitions and formulas in version-controlled application configuration and persists deployed runtime definitions/mappings in the existing catalog tables. The current schema has no definition text, formula/source requirements, history relevance, essentiality, catalog version or mapping-registry version fields. `expectedPeriodKind`, `valueKind` and related catalog fields are strings rather than constrained enums. During implementation, verify whether the existing revision metadata and `derivationParameters` are sufficient to preserve the deployed catalog/mapping versions; propose only additive schema work if reproducibility cannot otherwise be met.
 
 ### 2.2 Existing default metric definitions
 
@@ -102,7 +102,7 @@ The current extraction/mapping seed covers the following exact concepts. This in
 | `interestExpense` | `InterestExpenseNonOperating`, `InterestAndDebtExpense` | None | These concepts may differ in included finance costs and presentation. |
 | `totalDebt`, `ebitda`, `freeCashFlow` | None | None | The definitions are currently returned as unavailable; they are not currently derived by the adapter. |
 
-The extraction list and mapping seed duplicate source-concept knowledge in separate code locations. The runtime seed uses insert-if-missing upserts, preserving configured entries; this is desirable for configuration safety, but it means source changes need controlled catalog operations and drift checks rather than silent reset behavior.
+The extraction list and mapping seed duplicate source-concept knowledge in separate code locations. The runtime seed uses insert-if-missing upserts, preserving configured entries; this is desirable for configuration safety, but it means source changes need controlled catalog operations and drift checks rather than silent reset behavior. The proposed mapping registry in section 4 becomes the single version-controlled authority; provider adapters and normalization must not maintain competing tag-to-key lists.
 
 ### 2.4 Period normalization and derivation
 
@@ -155,17 +155,32 @@ The `currency_amount`, `currency_per_share` and `ratio` labels in the catalog ta
 
 - `INSTANT` describes a value at a measurement date. It has no annual/quarterly duration type.
 - `DURATION` describes a flow or performance over start/end dates; annual and standalone quarterly are meaningful where noted.
-- Use `{}` only when the metric has no applicable dimension or the provider's source context is genuinely unclassified. Never use an empty key to conceal a known basis, scope, maturity or share class.
-- Proposed dimension vocabulary includes `basis` (`basic`/`diluted`), `scope` (`consolidated`/`segment`), `segment`, `maturity`, `financing_type` (`borrowings`/`lease_liabilities`), `class` (`common`/`preferred`) and, where required, attribution or classification.
-- Do not combine different dimension values. Provider context remains in `sourceDimensionsJson`; canonical `dimensionsKey` records only the approved SPDE interpretation. If source context cannot be mapped, retain the source and report the normalized metric as unavailable/ambiguous.
-- Revenue growth needs a `comparison` dimension such as `year_over_year` or `quarter_over_quarter`; otherwise two growth definitions could collide for the same reporting period.
-- A point-in-time leverage ratio that uses trailing-twelve-month EBITDA should be identified as an `INSTANT` ratio at its balance-sheet date, with an explicit `basis=ttm` dimension and provenance to all component periods. Whether the current period model is sufficient for all TTM calculations must be confirmed before implementation.
+- Use `{}` only for a metric with no applicable dimensions. It must never represent unknown scope, attribution, share basis, cash restriction status or debt maturity.
+- Where scope or attribution applies, encode explicit canonical dimensions such as `scope=consolidated` or `scope=segment` and `attribution=parent` or `attribution=consolidated`. If source evidence cannot establish the value, preserve the raw fact and emit an unknown/unmapped diagnostic; do not normalize it under `{}` or guess a dimension.
+- Other dimensions include `basis=basic|diluted`, `segment`, `maturity`, `cash_restriction=restricted|unrestricted`, `share_class`, `class=common|preferred`, and `comparison=year_over_year|quarter_over_quarter`, as applicable.
+- Provider context remains in `sourceDimensionsJson`; canonical `dimensionsKey` records only the reviewed SPDE interpretation. Incompatible values never combine.
+- Growth metrics use the current period as the normalized period identity and include comparison basis in `dimensionsKey`. Derivation metadata must identify the exact comparison-period key(s); annual year-over-year, quarterly year-over-year and quarterly quarter-over-quarter are not interchangeable.
+- A point-in-time leverage ratio using trailing-twelve-month EBITDA is an `INSTANT` ratio at the balance-sheet date with an explicit `basis=ttm` dimension and complete provenance to every quarterly or annual operand period.
 
 ### 3.3 Origin, signs and calculation policy
 
-The normalized revision's existing `valueOrigin` should remain authoritative for whether an output is reported or derived. A reported value must never be replaced in raw storage by a derived value. If both exist, retain both revisions and apply the approved selection policy; expose the selected origin.
+The normalized revision's existing `valueOrigin` remains authoritative for whether an output is reported or derived. Preserve raw provider values and signs unchanged. A derived sign transformation is allowed only when it is explicit in the versioned mapping/formula configuration, records the transformation and version, and retains links to untouched source observations. A reported value must never be replaced in raw storage by a derived value. If both exist, retain both immutable revisions and apply the approved selection policy; expose the selected origin.
 
-Recommended sign semantics for derived formulas are listed below, but direct source signs must not be silently flipped. Every provider mapping requiring a sign transformation needs an explicit, reviewed mapping rule and must preserve the untouched source observation. The current defaults all preserve the reported sign, so expense/outflow sign normalization is an approval item.
+The current defaults preserve reported signs and the normalizer does not apply the stored `signConvention`. Therefore formulas that need positive expense/outflow magnitudes must use only inputs whose sign treatment is explicitly configured and tested; no implicit absolute-value or sign-flip behavior is permitted.
+
+### 3.4 Single authoritative mapping registry
+
+The proposed registry is version-controlled application configuration and the sole authority for provider-concept mappings. The database catalog/mapping tables are the deployed runtime representation of an approved registry version, not a second authoring authority. The registry includes provider, taxonomy/namespace and version where known, exact source concept and unit, canonical metric key, canonical dimensions, approved dimension transform, any explicit sign/unit transform, priority, review status and registry version/hash. Unreviewed concepts remain unmapped.
+
+| Component | Responsibility | Must not do |
+|---|---|---|
+| Canonical metric catalog | Define provider-independent keys, meaning, value kind/unit contract, period kind, allowed/required dimensions, sign semantics, essentiality/history targets, and formula identifiers/versions/source requirements. It is authoritative in version-controlled application configuration. | Encode SEC tags, provider quirks, or silently change an approved definition. |
+| Provider mapping registry | Map an exact provider concept and source unit into one catalog key and canonical dimension set; declare reviewed transforms, priority, effective version and evidence. It is authoritative in version-controlled application configuration; the database persists the deployed snapshot. | Infer equivalence from similar labels or permit adapters to keep duplicate tag-to-key mappings. |
+| Provider adapters | Acquire/parse provider payloads and preserve raw values, units, currency, dates, native dimensions, filing/accession metadata, source URLs and content fingerprints. Emit provider-native facts for registry lookup. | Calculate ratios/scores, alter source values, discard unknown dimensions, or decide canonical metric identity independently. |
+| Normalization service | Resolve provider-native facts through the approved registry; validate period kind, dimensions, units, currency, scope and attribution; create reported revisions; perform supported same-metric period normalization (such as approved cumulative-to-standalone quarter derivation) with complete source links. | Apply unregistered mappings/transforms or calculate cross-metric financial ratios. |
+| Derived metric calculation service | Apply only catalog formulas/versioned algorithms to compatible normalized operands using exact decimal arithmetic; create separate immutable derived revisions and provenance to every operand period/source; apply explicit selection policy without overwriting reported history. | Treat absent operands as zero, merge incompatible dimensions, silently replace reported values, or calculate scores/valuation decisions. |
+
+Implementation must replace the current duplicated SEC extraction/tag lists with this registry-driven boundary in a separately reviewed refactor. Runtime persistence must be controlled and versioned: missing approved defaults may be deployed, but manual configuration or disabled mappings must not be silently reset.
 
 ## 4. Proposed canonical statement metric catalog
 
@@ -186,9 +201,9 @@ Coverage codes are defined in section 7. A code describes expected SEC Company F
 | `interestExpense` | Interest/finance expense recognized during the period; document whether leases and capitalized interest are included. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, `financing_type` if material | R; yes / yes; Recommended | S |
 | `pretaxIncome` | Profit/loss before income taxes, with consistent attribution and continuing/discontinued operation scope. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, attribution if available | R; yes / yes; Recommended | S |
 | `incomeTaxExpense` | Income-tax expense/benefit for the period; retain negative benefits and avoid deriving an effective rate from incomparable tax bases. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Recommended | S |
-| `netIncome` | Profit/loss after tax. Add an attribution/scope dimension where facts distinguish total consolidated profit from amount attributable to parent/common owners. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, attribution | R; yes / yes; Essential | G |
-| `eps` | Earnings/loss per share with independent basic and diluted facts. Use `basis=basic` or `basis=diluted`; never collapse the two. | CURRENCY_PER_SHARE / currency_per_share | DURATION; `basis`, share class if relevant | R; yes / yes; Essential | S |
-| `weightedAverageShares` | Weighted-average share count used for EPS, separated by basic/diluted basis and share class. Do not substitute period-end shares outstanding. | SHARE_COUNT / shares | DURATION; `basis`, share class | R; yes / yes; Recommended | S |
+| `netIncome` | Profit/loss after tax. Scope and attribution must identify consolidated profit versus parent/common-owner profit where applicable. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, `attribution` | R; yes / yes; Essential | G |
+| `eps` | Earnings/loss per share with independent basic and diluted facts. Use `basis=basic` or `basis=diluted`; preserve scope, attribution and share class where applicable. | CURRENCY_PER_SHARE / currency_per_share | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Essential | S |
+| `weightedAverageShares` | Period-weighted share count used for EPS; separate basic and diluted counts with `basis` and share class. Do not substitute period-end shares outstanding. | SHARE_COUNT / shares | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Recommended | S |
 | `operatingCashFlow` | Net cash provided by/used in operating activities for the period; preserve reported sign and cash-flow classification. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Essential | G |
 | `capitalExpenditure` | Cash paid for property, plant and equipment (or a separately approved capex definition); not all investing cash outflows. Proposed formula inputs use positive spend magnitude only after explicit sign policy. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, asset class if supported | R; yes / yes; Essential | S |
 | `investingCashFlow` | Net cash from investing activities; not a proxy for capex because acquisitions, investments and asset disposals may dominate. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Optional | G |
@@ -197,17 +212,21 @@ Coverage codes are defined in section 7. A code describes expected SEC Company F
 | `dividendsPerShare` | Cash dividends declared/paid per share for the period, with class and basis explicit. It is not dividend yield. | CURRENCY_PER_SHARE / currency_per_share | DURATION; `class`, basis/frequency if needed | R; yes / yes; Optional | S |
 | `shareRepurchases` | Cash spent repurchasing shares during the period; does not by itself establish net share-count reduction. | CURRENCY_AMOUNT / currency_amount | DURATION; share class, `scope` | R; yes / yes; Recommended | S |
 | `stockBasedCompensation` | Recognized share-based compensation expense for the period. Do not equate it with every noncash cash-flow adjustment without verifying the source definition. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, award type if available | R; yes / yes; Recommended | U |
-| `cashAndEquivalents` | Cash and cash equivalents at a measurement date. Restricted cash must be separate or explicitly dimensioned; do not silently combine it with unrestricted cash. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, restricted status | R; no / no; Essential | G |
+| `cashAndEquivalents` | Cash and cash equivalents at a measurement date; explicitly distinguish `cash_restriction=unrestricted` from `restricted`. If the source does not establish restriction status where it matters, do not treat it as unrestricted cash. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, `cash_restriction` | R; no / no; Essential | G |
 | `shortTermInvestments` | Short-term/current investments at a measurement date. Do not automatically treat all investments as cash equivalents for liquidity or net-debt formulas. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, investment type | R; no / no; Recommended | S |
 | `accountsReceivable` | Trade/accounts receivable at a measurement date, net/gross basis and current/noncurrent scope identified where available. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, classification | R; no / no; Recommended | S |
 | `inventory` | Inventory at a measurement date; retain source measurement basis and industry-specific valuation context. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, inventory class if available | R; no / no; Recommended | S |
+| `operatingCurrentAssets` | Explicitly classified operating current assets; exclude cash, cash equivalents and short-term investments. Do not treat the whole current-assets total as operating assets. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, `attribution` | R/D; no / no; Optional | U |
+| `operatingCurrentLiabilities` | Explicitly classified operating current liabilities; exclude borrowings and lease liabilities. Do not treat total current liabilities as operating liabilities. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, `attribution` | R/D; no / no; Optional | U |
 | `currentAssets` | Total current assets at a measurement date; do not reconstruct from only the components that happen to be available. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope` | R; no / no; Essential | G |
 | `currentLiabilities` | Total current liabilities at a measurement date; retain current maturity classification and scope. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope` | R; no / no; Essential | G |
 | `totalAssets` | Total assets at a measurement date. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope` | R; no / no; Recommended | G |
 | `totalLiabilities` | Total liabilities at a measurement date; do not treat as debt. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope` | R; no / no; Recommended | G |
-| `debt` | Interest-bearing borrowings/obligations at a measurement date, kept as components by maturity and financing type. | CURRENCY_AMOUNT / currency_amount | INSTANT; `maturity`, `financing_type`, `scope` | R; no / no; Essential | S |
-| `totalDebt` | Total interest-bearing debt under an approved inclusion policy. Directly reported totals are accepted only if reconciled to that policy; a derived total must use non-overlapping components. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, explicit lease treatment | R/D; no / no; Essential | C |
-| `totalEquity` | Equity at a measurement date; distinguish parent-attributable equity from total equity including non-controlling interests. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, attribution | R; no / no; Recommended | G |
+| `debt` | Interest-bearing borrowings at a measurement date, excluding lease liabilities from standard SPDE debt; retain maturity components without aggregation at acquisition. | CURRENCY_AMOUNT / currency_amount | INSTANT; `maturity`, `scope`, `attribution` where applicable | R; no / no; Essential | S |
+| `leaseLiabilities` | Lease liabilities at a measurement date, separate from borrowings and from standard SPDE debt. | CURRENCY_AMOUNT / currency_amount | INSTANT; `maturity`, `scope`, `attribution` | R; no / no; Recommended | S |
+| `totalDebt` | Standard SPDE total debt: non-overlapping borrowing components only; excludes all lease liabilities. A reported total is eligible only if it reconciles to this definition. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, `attribution` where applicable | R/D; no / no; Essential | C |
+| `leaseInclusiveTotalDebt` | Optional total debt including separately reported lease liabilities; never substitute for standard `totalDebt`. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, `attribution` where applicable | D; no / no; Optional | C |
+| `totalEquity` | Equity at a measurement date; distinguish parent-attributable equity from total equity including non-controlling interests. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, `attribution` | R; no / no; Recommended | G |
 | `goodwill` | Goodwill at a measurement date, kept distinct from other intangible assets. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope` | R; no / no; Optional | S |
 | `intangibleAssets` | Identifiable intangible assets at a measurement date, separate from goodwill where the source permits. | CURRENCY_AMOUNT / currency_amount | INSTANT; `scope`, identifiable/unidentifiable basis | R; no / no; Optional | S |
 | `sharesOutstanding` | Issued/common shares outstanding at a measurement date; retain share class and do not confuse issuer shares with listed instrument/CDR units. | SHARE_COUNT / shares | INSTANT; share class | R; no / no; Essential | S |
@@ -235,24 +254,27 @@ Every row below describes a derived candidate (`D`). `grossProfit`, `operatingIn
 | `ebitda` | SPDE EBITDA when no compatible reported value exists. | CURRENCY_AMOUNT / DURATION; scope/segment | `operatingIncome + depreciationAndAmortization`; only after resolving what D&A and operating income include. | Annual and quarterly; Recommended | C |
 | `freeCashFlow` | Cash generated after PP&E capital expenditure under the SPDE definition. | CURRENCY_AMOUNT / DURATION; scope | `operatingCashFlow - capexSpendMagnitude`; requires compatible period/currency and an explicit capex sign convention. A reported company-defined FCF is a separate reported-origin candidate only if its reconciliation matches this definition. | Annual and quarterly; Essential | C |
 | `freeCashFlowMargin` | Free cash flow as a proportion of revenue. | RATIO / DURATION; scope must match | `freeCashFlow / revenue`; requires nonzero revenue and compatible period/scope. | Annual and quarterly; Recommended | C |
-| `workingCapital` | Current operating liquidity measure; default proposal is total current assets less total current liabilities (not a cash-only measure). | CURRENCY_AMOUNT / INSTANT; scope | `currentAssets - currentLiabilities`; same date/currency/scope. | At annual and quarterly balance dates; Recommended | C |
+| `workingCapital` | Broad balance-sheet working capital; not operating net working capital. | CURRENCY_AMOUNT / INSTANT; `scope`, attribution | `currentAssets - currentLiabilities`; same date/currency/scope. | At annual and quarterly balance dates; Recommended | C |
+| `operatingNetWorkingCapital` | Operating current assets net of operating current liabilities; exclude cash/investments and interest-bearing borrowings/lease liabilities. Keep separate from broad working capital. | CURRENCY_AMOUNT / INSTANT; `scope`, attribution | `operatingCurrentAssets - operatingCurrentLiabilities`; requires complete, explicitly classified operands. Do not infer by subtracting only cash and debt from totals unless the catalog-approved component policy proves no material omitted items. | At annual and quarterly balance dates; Optional; defer until components are validated | C |
 | `currentRatio` | Current assets relative to current liabilities. | RATIO / INSTANT; scope | `currentAssets / currentLiabilities`; same measurement date, nonzero liabilities. | At annual and quarterly balance dates; Essential | C |
-| `quickRatio` | Liquid current assets relative to current liabilities. | RATIO / INSTANT; scope | Proposed strict formula: `(cashAndEquivalents + shortTermInvestments + accountsReceivable) / currentLiabilities`; only when all components are compatible and non-overlapping. Do not use current assets minus inventory unless prepaid/other excluded items are handled consistently. | At annual and quarterly balance dates; Recommended | C |
-| `netDebt` | Interest-bearing debt less unrestricted cash equivalents under an approved debt/cash scope. | CURRENCY_AMOUNT / INSTANT; scope and lease treatment | `totalDebt - unrestricted cashAndEquivalents`; short-term investments are excluded unless separately approved. | At annual and quarterly balance dates; Essential | C |
-| `debtToEquity` | Total debt relative to equity. | RATIO / INSTANT; scope, attribution and lease treatment | `totalDebt / totalEquity`; same date and compatible equity/debt scope; unavailable for zero equity. | At annual and quarterly balance dates; Recommended | C |
-| `netDebtToEbitda` | Net debt relative to trailing-twelve-month EBITDA at the balance-sheet date. | RATIO / INSTANT; `basis=ttm`, scope/lease policy | `netDebt at date / EBITDA for trailing 12 months`; requires four comparable quarters or an equivalent complete annual/quarterly window. | At annual and quarterly balance dates; Essential | C |
-| `totalDebt` | Total debt when no compatible directly reported total exists. | CURRENCY_AMOUNT / INSTANT; scope and lease treatment | Sum non-overlapping `debt` components for the approved financing types and maturity buckets. Do not add a current total that already includes current maturities to long-term debt again. | At annual and quarterly balance dates; Essential | C |
+| `quickRatio` | Liquid current assets relative to current liabilities. | RATIO / INSTANT; `scope`, attribution | Proposed strict formula: `(unrestricted cashAndEquivalents + shortTermInvestments + accountsReceivable) / currentLiabilities`; requires confirmed unrestricted cash and compatible, non-overlapping components. | At annual and quarterly balance dates; Recommended | C |
+| `netDebt` | Standard SPDE debt (borrowings, excluding leases) less confirmed unrestricted cash and cash equivalents. | CURRENCY_AMOUNT / INSTANT; `scope`, attribution | `totalDebt - cashAndEquivalents[cash_restriction=unrestricted]`; do not calculate if cash restriction status or debt definition is unknown. | At annual and quarterly balance dates; Essential | C |
+| `leaseInclusiveNetDebt` | Optional lease-inclusive debt less confirmed unrestricted cash; separate from standard net debt. | CURRENCY_AMOUNT / INSTANT; `scope`, attribution | `leaseInclusiveTotalDebt - cashAndEquivalents[cash_restriction=unrestricted]`; same date, currency and scope. | At annual and quarterly balance dates; Optional | C |
+| `debtToEquity` | Standard borrowings relative to equity; leases excluded. | RATIO / INSTANT; `scope`, attribution | `totalDebt / totalEquity`; same date and compatible equity/debt scope; unavailable for zero equity. | At annual and quarterly balance dates; Recommended | C |
+| `netDebtToEbitda` | Standard net debt relative to trailing-twelve-month standard EBITDA at the balance-sheet date; leases excluded. | RATIO / INSTANT; `basis=ttm`, `scope`, attribution | `netDebt at date / TTM ebitda`; requires compatible four-quarter operands (or approved equivalent) and complete provenance to all component periods. | At annual and quarterly balance dates; Essential | C |
+| `totalDebt` | Standard SPDE total debt when no compatible directly reported total exists. | CURRENCY_AMOUNT / INSTANT; `scope`, attribution | Sum non-overlapping borrowing components only; exclude all lease liabilities. Do not double count current maturities in long-term debt. | At annual and quarterly balance dates; Essential | C |
+| `leaseInclusiveTotalDebt` | Optional lease-inclusive debt when no directly reported equivalent exists. | CURRENCY_AMOUNT / INSTANT; `scope`, attribution | `totalDebt + leaseLiabilities` for the same date, scope, currency and attribution; preserve the lease-inclusive identity as a separate metric. | At annual and quarterly balance dates; Optional | C |
 | `returnOnEquity` | Profit attributable to the relevant owners relative to average matching equity. | RATIO / DURATION; scope/attribution | `period net income attributable to owners / average(start,end) equity attributable to those owners`; requires opening and closing equity and matching attribution. | Annual and quarterly; Recommended | C |
 | `returnOnAssets` | Profit from the period relative to average assets. | RATIO / DURATION; consolidated scope | `consolidated period net income / average(start,end) total assets`; require same consolidated scope and opening/closing balances. | Annual and quarterly; Optional | C |
-| `returnOnInvestedCapital` | NOPAT relative to average invested capital under a defined policy. | RATIO / DURATION; scope, tax and lease policy | Proposed `NOPAT / average investedCapital`; `NOPAT = operatingIncome * (1 - effective tax rate)`; `investedCapital = equity + interest-bearing debt - cash` pending lease, cash and tax policy. | Annual and quarterly; Recommended | C |
-| `cashConversion` | Operating cash flow converted from accounting earnings. The proposed definition is OCF divided by net income; the name must not hide this definition. | RATIO / DURATION; matching scope/attribution | `operatingCashFlow / netIncome`; unavailable for zero denominator; flag negative/near-zero earnings because the ratio can be misleading. | Annual and quarterly; Recommended | C |
+| `returnOnInvestedCapital` | Return on invested capital; retain as a proposed metric but do not implement a formula until separately approved. | RATIO / DURATION; `scope`, attribution and any approved capital/tax basis | Formula not approved. Candidate inputs include operating income, taxes, debt, equity and cash; exact NOPAT, invested-capital, lease, tax and average-balance treatment requires separate approval. | Annual and quarterly; Recommended proposal; defer calculation | C |
+| `operatingCashFlowToNetIncome` | Explicitly named ratio of operating cash flow to net income; avoid the ambiguous label "cash conversion." | RATIO / DURATION; `scope`, attribution must match | `operatingCashFlow / netIncome`; unavailable for zero denominator; flag negative/near-zero earnings because the ratio can mislead. The proposed stable key and use require approval. | Annual and quarterly; Recommended proposal | C |
 | `interestCoverage` | Operating profit available to cover interest/finance expense. | RATIO / DURATION; scope, financing/lease treatment | `operatingIncome / interestExpenseMagnitude`; only after expense sign and finance-cost scope are normalized consistently. | Annual and quarterly; Recommended | C |
-| `dilutedSharePremium` | Incremental diluted weighted-average shares relative to basic weighted-average shares. | RATIO / DURATION; share class | `(weightedAverageShares[basis=diluted] / weightedAverageShares[basis=basic]) - 1`; requires same period/class and nonzero basic shares. This is a potential dilution measure, not realized issuance. | Annual and quarterly; Optional | C |
-| `dilutedShareCountGrowth` | Year-over-year change in diluted weighted-average shares, a proxy for per-share dilution trend. | RATIO / DURATION; `basis=diluted`, comparison, share class | `(current diluted weighted-average shares / prior-year comparable diluted weighted-average shares) - 1`; adjust for splits/reorganizations or mark incomparable. | Annual and quarterly; Recommended | C |
+| `dilutiveShareOverhangRatio` | Potential incremental dilutive share overhang represented by diluted weighted-average shares above basic weighted-average shares; not realized issuance or dilution over time. | RATIO / DURATION; `scope`, attribution, share class | `(diluted weightedAverageShares / basic weightedAverageShares) - 1`; requires the same period, scope, attribution and class, plus nonzero basic shares. The stable key and label require approval. | Annual and quarterly; Optional proposal | C |
+| `dilutedShareCountGrowth` | Year-over-year change in diluted weighted-average shares; a proxy trend, not a pure measure of issued-share dilution. | RATIO / DURATION; `basis=diluted`, comparison, `scope`, attribution, share class | `(current diluted weighted-average shares / prior-year comparable diluted weighted-average shares) - 1`; adjust for splits/reorganizations or mark incomparable. | Annual and quarterly; Recommended | C |
 | `dividendPayoutRatio` | Common cash distributions relative to comparable earnings attributable to common owners. | RATIO / DURATION; `class=common`, attribution | `common dividends paid / net income attributable to common owners`; negative/zero earnings require explicit diagnostic, not an ordinary payout interpretation. | Annual and quarterly; Recommended | C |
 | `capitalExpenditureToRevenue` | Capital expenditure intensity relative to revenue. | RATIO / DURATION; scope/segment | `capexSpendMagnitude / revenue`; requires compatible scope, period, currency and sign policy. | Annual and quarterly; Optional | C |
 | `stockBasedCompensationToRevenue` | Recognized share-based compensation relative to revenue. | RATIO / DURATION; scope/segment | `stockBasedCompensation / revenue`; only when the SBC definition and revenue scope match. | Annual and quarterly; Optional | C |
-| `investedCapital` | Optional supporting balance measure for ROIC, not a standalone score. | CURRENCY_AMOUNT / INSTANT; scope/lease policy | Proposed `totalEquity + totalDebt - cashAndEquivalents`; definition of leases, restricted cash, excess cash and noncontrolling interests must be approved. | At annual and quarterly balance dates; Optional | C |
+| `investedCapital` | Optional supporting balance measure for ROIC, not a standalone score. | CURRENCY_AMOUNT / INSTANT; `scope`, attribution | Formula and included balance components are not approved; requires a separate ROIC policy decision. | At annual and quarterly balance dates; Optional; defer | C |
 
 ### 5.1 Directly reported versus derived preference
 
@@ -263,6 +285,26 @@ The proposed values should follow these rules:
 - `grossProfit`, `operatingIncome`, `totalDebt`, `ebitda`, and `freeCashFlow` may have both a reported candidate and an SPDE-derived candidate only when the reported definition can be reconciled to the canonical definition. They remain distinct revisions with distinct `valueOrigin`.
 - Company-defined adjusted EBITDA is not an alias for SPDE EBITDA. Keep `adjustedEbitda` as a separate optional key and retain management's reconciliation/definition as evidence; do not aggregate it with standard EBITDA.
 - SEC facts already mapped to a canonical key do not automatically prove a compatible definition. Source tags, dimensions, currency, units, filing form, attribution and period must pass mapping validation first.
+
+### 5.2 Formula versioning, comparison identity and reproducibility
+
+Metric definitions and formula specifications are authoritative in version-controlled application configuration. Each formula must have a stable identifier and explicit version. A formula change creates a new derived revision; it never edits or deletes prior revisions. A recalculation under a new formula version may become current only through the explicit revision-selection policy.
+
+For reproducibility, each derived revision/run must retain:
+
+- Canonical metric key and definition/catalog version.
+- Formula identifier, formula version and calculation implementation version.
+- Provider-mapping registry version/hash used to normalize each source fact.
+- Exact input normalized metric revision identifiers and `FinancialPeriod.periodKey` values.
+- Canonical dimensions, currency/unit, explicit transformations and calculation parameters.
+- Exact source-observation version IDs/content fingerprints for every operand, filing accession/date/form, and source URL where available.
+- A deterministic source fingerprint over the formula/configuration version and ordered operand revisions.
+
+Use the existing `algorithmVersion`, `derivationParameters`, `sourceFingerprint` and `FinancialMetricSource` records where they provide durable, queryable storage. `FinancialMetricSource` must link to every underlying observation version; `derivationParameters` must identify the exact normalized operand revisions and period keys. Verify during implementation that this is sufficient for audit/reconstruction. If a durable registry version or operand link cannot be represented safely, stop and propose a minimal additive schema design before implementing that part.
+
+For growth, the current observation's annual/quarterly `periodKey` identifies the result period, while `dimensionsKey` includes the comparison basis. The derivation parameters identify the exact comparison-period key(s). Thus annual YoY, quarterly YoY and quarterly QoQ are distinct identities. Changes in fiscal calendars, stubs, restatements or split adjustments must either satisfy explicit comparability rules or produce a diagnostic instead of a result.
+
+For TTM ratios, record each input quarter's immutable revision ID, period key, currency, dimensions and source observation versions. Do not retain only a rolled-up TTM number or link only to the latest quarter. The reported net-debt operand is from the ratio's measurement date; EBITDA operands must cover the approved trailing window. If required periods are missing or incompatible, the ratio is unavailable.
 
 ## 6. US GAAP and IFRS considerations
 
@@ -322,24 +364,27 @@ These classes describe expected source capability, not measured coverage of SPDE
 | `dividendsPerShare` | S | Company Facts may include per-share disclosures, but payment frequency, class and declared/paid basis vary; no current mapping. |
 | `shareRepurchases` | S | Current US-GAAP mappings exist; gross spend does not equal net share reduction. |
 | `stockBasedCompensation` | U | Current US-GAAP mappings exist, but recognized expense and cash-flow adjustment may not be semantically identical. |
-| `cashAndEquivalents` | G | Current US-GAAP mappings exist; restricted-cash inclusion needs separate treatment. |
+| `cashAndEquivalents` | G | Current US-GAAP mappings exist; restricted/unrestricted status must be explicit, and unknown status is not eligible as unrestricted cash. |
 | `shortTermInvestments` | S | Varies by issuer and instrument classification; not all marketable securities are cash equivalents. |
 | `accountsReceivable` | S | Often disclosed but current/noncurrent, trade/other and net/gross distinctions matter. |
 | `inventory` | S | Common for manufacturers/retailers; naturally absent or immaterial for many issuers. |
 | `currentAssets`, `currentLiabilities` | G | Common statement totals; no current IFRS mapping. |
 | `totalAssets`, `totalLiabilities`, `totalEquity` | G | Common totals; current implementation maps US-GAAP only, and equity attribution differs. |
-| `debt` | S | Components may be disclosed in multiple tags/notes; current mappings cover US-GAAP only and mix lease/borrowing concepts. |
-| `totalDebt` | N | No current tag mapping; no directly reported total is guaranteed to follow one SPDE definition. |
+| `debt` | S | Components may be disclosed in multiple tags/notes; current mappings cover US-GAAP only and currently mix lease/borrowing concepts. Future reviewed mappings must classify lease liabilities separately and exclude them from standard debt. |
+| `leaseLiabilities` | S | May require balance sheet notes and maturity detail; no current normalized key/mapping exists. |
+| `totalDebt` | N | No current tag mapping; standard SPDE total excludes leases and must be reconciled to non-overlapping borrowing components. |
+| `leaseInclusiveTotalDebt`, `leaseInclusiveNetDebt` | C | Derived optional views; require separately classified borrowings and lease-liability components plus compatible unrestricted cash. |
 | `goodwill`, `intangibleAssets` | S | Standard facts may be available but separate identifiable intangibles and goodwill vary by issuer and filing detail. |
 | `sharesOutstanding` | S | Current US-GAAP DEI mapping exists; measurement date, share class and later events matter. |
 | `revenueGrowth`, `netIncomeGrowth`, `dilutedEpsGrowth` | C | Derived from comparable periods; Company Facts may contain issuer-calculated growth but that should not be substituted without definition matching. |
 | `grossMargin`, `operatingMargin`, `netMargin`, `freeCashFlowMargin` | C | Derived ratios; numerator/denominator scope and sign must match. |
 | `freeCashFlow` | C | Requires a specified FCF formula and reliable capex/OCF; issuer-reported FCF is often non-GAAP and inconsistent. No current calculation is implemented. |
 | `workingCapital`, `currentRatio`, `quickRatio` | C | Derived from balance-sheet facts at the same measurement date; quick-ratio components may be unavailable or overlap. |
+| `operatingCurrentAssets`, `operatingCurrentLiabilities`, `operatingNetWorkingCapital` | U/C | Operating/non-operating classification is issuer- and presentation-dependent; require complete reviewed components and keep distinct from broad working capital. |
 | `netDebt`, `debtToEquity`, `netDebtToEbitda`, `investedCapital` | C | Require explicit debt/lease/cash definitions; leverage ratio also needs a comparable TTM EBITDA series. |
 | `returnOnEquity`, `returnOnAssets`, `returnOnInvestedCapital` | C | Require aligned period income and average opening/closing balances; ROIC additionally requires approved tax/invested-capital policy. |
-| `cashConversion`, `interestCoverage` | C | Require compatible flow facts and denominator/sign rules; negative/zero denominators can make interpretation invalid. |
-| `dilutedSharePremium`, `dilutedShareCountGrowth` | C | Require basic/diluted weighted-average shares, comparable periods and split/reorganization handling. |
+| `operatingCashFlowToNetIncome`, `interestCoverage` | C | Require compatible flow facts and denominator/sign rules; negative/zero denominators can make interpretation invalid. |
+| `dilutiveShareOverhangRatio`, `dilutedShareCountGrowth` | C | Require basic/diluted weighted-average shares, comparable periods and split/reorganization handling; neither alone measures actual issuance. |
 | `dividendPayoutRatio` | C | Requires common dividends and matching common-attributable earnings; negative earnings need a diagnostic. |
 | `capitalExpenditureToRevenue`, `stockBasedCompensationToRevenue` | C | Derived ratios; coverage limited by capex/SBC definitions and matching scope. |
 | `ebitda` | C | No current tag mapping or calculation exists. Derivation depends on approved operating-income and D&A definitions; any reported candidate must reconcile to that basis. |
@@ -404,39 +449,120 @@ Recommended coverage reports should include:
 
 The existing normalization issue mechanism can represent many of these outcomes, but the complete user-facing coverage model and its criterion aggregation are not implemented. Coverage percentages should use an explicitly approved denominator and period window; they should not obscure whether a missing value is unsupported, not collected, incomplete or invalid.
 
-## 10. Recommended implementation phases
+## 10. Proposed Phase 1 implementation specification
 
-1. **Approve definitions and policies.** Resolve the questions in section 11, including dimensions, attribution scope, signs, debt/lease policy, EBITDA/FCF/ROIC formulas and whether market/forecast values belong in this catalog.
-2. **Publish a version-controlled canonical catalog specification.** Define keys, display/definition text, value kind, canonical unit, expected period kind, allowed dimensions, sign convention, source operands, formula/version, annual/quarterly applicability, priority and retirement policy. Keep it provider-independent.
-3. **Reconcile current catalog and adapter inventory.** Compare definitions, extraction candidates and provider mappings; retain configured customizations and disabled mappings. Add no mapping solely from a matching label. Resolve the identified net-income, equity, cash, debt/lease, dividends and SBC scope collisions before using them in assessment calculations.
-4. **Approve SEC mappings metric by metric.** Verify taxonomy release, concept definition, unit, sign, duration/instant semantics, dimensions and issuer sample coverage. Add provenance and regression cases per mapping; keep unapproved concepts unmapped with diagnostics.
-5. **Implement only approved derivations.** Use exact decimal arithmetic, explicit algorithm versions, complete operand links and compatibility guards. Preserve both reported and derived revisions and explicit current-selection reasons.
-6. **Build coverage diagnostics and isolated tests.** Cover unavailable/invalid/incomplete facts, fiscal calendars, restatements, dimensions, currency, sign and five-year/20-quarter adequacy. Use the existing isolated API test-database runner only; do not use `dev.db` or the existing `test.db`.
-7. **Measure issuer-level coverage before assessment integration.** Report the percentage and quality of usable metric-periods by issuer and dimensions. Review the authorized universe and Canadian issuer representation; do not treat catalog existence as coverage.
-8. **Design the Canadian source path.** Verify SEDAR+ access/terms, issuer identity, accounting standard, document structure and achievable historical coverage before implementation.
-9. **Separately approve assessment evidence integration.** Map financial measures to the existing criteria and apply the established missing-data/confidence policy without changing weights or category methodology.
+Phase 1 establishes one version-controlled, provider-independent catalog and mapping registry; deploys their approved definitions/mappings to the existing database tables; and normalizes validated reported statement facts with full provenance. The approved mapping registry is the only source of provider-concept mappings. This is a specification only: no mappings or runtime changes are made by this proposal.
 
-## 11. Open questions requiring architectural decisions
+### 10.1 Essential Phase 1 source metrics
 
-1. **Catalog metadata location:** Should full definitions/formulas/dimensions/source requirements be version-controlled application data, expanded schema fields, or both? How will definition versions be retained when an approved formula changes?
-2. **Canonical scope defaults:** Does `{}` mean "entity-wide as reported" or "consolidated"? Should every mapped consolidated fact carry `scope=consolidated`, and how will sources without explicit context be represented?
-3. **Attribution:** Should `netIncome`/`totalEquity` use separate canonical keys or `attribution` dimensions for parent, NCI and total consolidated values? How should EPS-linked earnings choose the matching basis?
-4. **Sign policy:** Should costs and cash outflows be canonical positive magnitudes while income/cash-flow totals retain economic sign? Which source tags require sign transforms, and how should source-context signs be audited?
-5. **Debt definition:** Does total debt include lease liabilities, current portions, supplier finance and other financing obligations? Which components are additive/non-overlapping? Should total debt accept a reported total only after reconciliation?
-6. **Cash/net debt:** Are restricted cash and short-term investments excluded from net debt? What definition of cash is acceptable for quick ratio and invested capital?
-7. **EBITDA:** Is canonical EBITDA strictly `operatingIncome + depreciationAndAmortization`, or should it use another EBIT basis? When can reported issuer EBITDA be considered equivalent? Should adjusted EBITDA be an optional separate definition with issuer-specific dimensions/evidence?
-8. **Return metrics:** Which numerator and denominator scope is canonical for ROE/ROA? What tax-rate and lease treatment should ROIC use? What should happen with negative/zero equity, tax benefits or discontinued operations?
-9. **Growth metrics:** Which comparison bases are supported (YoY, QoQ, annualized)? How are zero/negative bases, stub periods, 52/53-week calendars, splits and restatements handled?
-10. **Period model:** Is storing a TTM-derived leverage denominator as an `INSTANT` ratio with `basis=ttm` sufficient, or is an explicitly represented trailing duration required? How should non-calendar fiscal quarters and 52/53-week fiscal years be keyed?
-11. **Segment dimensions:** Which segment facts are in scope, how are segment identifiers made stable across filings, and can segment totals be reconciled without double-counting eliminations?
-12. **Forecast and valuation inputs:** Should analyst estimates, management guidance, share price, market capitalization, enterprise value, P/E, FCF yield and PEG be definitions in this same issuer financial catalog, or should their distinct market/forecast time bases be addressed by the corresponding existing domain models while reusing financial base metrics? No new model is proposed here.
-13. **Priority and coverage thresholds:** Which metrics are essential versus recommended/optional for each criterion, and what issuer-level coverage evidence is required before assessment integration? This decision must not alter existing category weights or missing-data rules.
-14. **Canadian source requirements:** Which SEDAR+ retrieval methods and uses are permitted, what languages/documents must be supported, and what level of structured extraction/provenance is feasible?
+Phase 1 prioritizes these issuer-level source facts. "Essential" here is a data-pipeline priority, not a new scoring weight, score threshold or automatic scoring gate.
+
+| Metric family | Phase 1 source metrics | Period and required dimensions |
+|---|---|---|
+| Revenue and earnings | `revenue`, `netIncome`, `eps`, `weightedAverageShares`; `operatingIncome` and `depreciationAndAmortization` are required source inputs for the approved standard EBITDA formula when available. | Revenue/net income are DURATION with explicit `scope`; `netIncome`, EPS and shares also require explicit `attribution` where applicable. EPS and weighted average shares require `basis=basic|diluted`; weighted-average shares are DURATION. |
+| Cash generation | `operatingCashFlow`, `capitalExpenditure`; `freeCashFlow` is a later derived value unless its formula and capex sign treatment are approved and validated. | DURATION, explicit scope and compatible currency; source sign preserved. Any transform to spend magnitude must be declared in mapping/formula configuration. |
+| Liquidity | `cashAndEquivalents`, `currentAssets`, `currentLiabilities`; `shortTermInvestments` and `accountsReceivable` support later liquidity ratios. | INSTANT, explicit scope; cash requires `cash_restriction=restricted|unrestricted`. Unknown restriction status is not eligible as unrestricted cash. |
+| Leverage | `debt` borrowing components by maturity; `totalDebt` derived only from non-overlapping borrowing components. `leaseLiabilities` is separately captured when validated, but excluded from standard debt. | INSTANT, explicit scope and maturity; attribution where applicable. Lease liabilities use the separate `leaseLiabilities` key and maturity dimension. |
+| Equity and instrument-independent shares | `totalEquity`, `totalAssets`, `totalLiabilities`, `sharesOutstanding`. | INSTANT, explicit scope; equity requires explicit attribution where applicable. Shares require share class and issuer identity, not listing/CDR units. |
+| Capital allocation | `dividendsPaid`, `shareRepurchases`. | DURATION, explicit scope and `class=common|preferred` where source supports it; preserve cash outflow signs. |
+
+Phase 1 does not normalize segments unless the source adapter can preserve and the registry can validate a stable segment identity. A fact with unknown scope/attribution is retained raw and diagnosed; it is not normalized with `{}`. Unknown may be represented as an explicit diagnostic state, but not as a fabricated canonical dimension value.
+
+### 10.2 History and period targets
+
+- Target five complete fiscal years and up to 20 quarters for DURATION metrics, subject to actual filing coverage.
+- Normalize annual facts and standalone quarterly facts separately. Derive a standalone quarter from cumulative facts only where the existing period rules and the catalog value kind establish additivity and all operands are compatible.
+- Capture INSTANT source metrics at annual and quarterly statement dates; do not label them annual/quarterly flows.
+- Count completeness by metric, dimensions and fiscal period. Do not equate an import range with complete history.
+- Report missing periods and source limitations; never use zero to fill a missing value.
+
+### 10.3 Mapping-validation gate for US GAAP and IFRS
+
+No concept is approved by a similar name, this proposal's coverage code, or a previous mapping alone. For each provider/taxonomy concept proposed for the registry, reviewers must verify:
+
+1. Exact concept definition, taxonomy/version and reporting standard.
+2. Whether it is an instant or duration, its start/end semantics, fiscal label and YTD/cumulative behavior.
+3. Unit, currency, scale, precision and source sign convention.
+4. Consolidated/segment scope and parent/NCI/common attribution, including whether the source has enough context to establish canonical dimensions.
+5. Whether the reported concept is the same business/accounting measure as the SPDE metric, including restricted cash, debt versus lease liability, expense versus cash-flow add-back, and total versus parent-attributable amounts.
+6. Whether alternative tags overlap or can coexist in one filing. Define source priority only after proving how duplicates and restatements should be selected.
+7. Representative annual and interim filing examples across issuers and periods, including amendments/restatements and unavailable/custom-tag cases.
+8. A mapping record with source evidence, reviewer status, registry version, any explicit dimension/sign transform and regression tests.
+
+Review US-GAAP and IFRS concepts independently. A US-GAAP mapping does not authorize an IFRS mapping, and vice versa. Any unreviewed concept remains unmapped and produces a coverage diagnostic.
+
+### 10.4 Source provenance and formula reproducibility
+
+Every reported revision must be reproducible from its immutable observation version and deployed catalog/mapping registry version. Preserve exact provider value/text, source unit and currency, period boundaries/fiscal labels, raw dimensions, provider namespace/tag, source URL, filing form/accession/date, retrieval timestamp and content fingerprint.
+
+Every derived revision must additionally preserve formula ID/version, implementation version, exact operand revision IDs and period keys, canonical dimensions, parameter values, explicit sign/unit transforms, deterministic source fingerprint, and links to every source observation version. For TTM outputs, include all periods in the trailing window. New formula/config versions create new revisions rather than rewriting historic output.
+
+### 10.5 Required Phase 1 regression tests
+
+- Catalog/config and database deployment idempotency; configured definitions and disabled mappings are not overwritten.
+- Registry uniqueness, provider/taxonomy/source-unit lookup, version/hash capture, explicit dimensions and rejected unreviewed mappings.
+- Raw-value and sign preservation; each explicitly approved sign transform is deterministic, auditable and leaves the raw version unchanged.
+- INSTANT versus DURATION classification; annual, standalone quarter, cumulative-to-quarter operands, missing periods, fiscal-year boundaries and unsupported periods.
+- Explicit scope/attribution requirements; unknown scope is never normalized under `{}`; incompatible consolidated/segment and parent/NCI facts cannot combine.
+- Basic/diluted EPS and weighted-average shares remain distinct; neither is confused with instant shares outstanding.
+- Borrowings are distinct from lease liabilities; standard `totalDebt` excludes lease liabilities; lease-inclusive totals use a separate key; overlapping maturities cannot be double-counted.
+- Restricted and unrestricted cash remain distinct; unknown-restriction cash cannot feed standard net debt or quick-ratio calculations.
+- Reported and derived gross profit, operating income, EBITDA, FCF and total debt create separate immutable revisions; source values remain unchanged and the approved selection policy is deterministic.
+- Revenue/net-income/EPS growth uses the configured comparison dimension and exact comparison period; annual YoY, quarterly YoY and QoQ do not collide.
+- Formula-version changes, restatements and mapping-registry changes are reproducible without modifying earlier revisions.
+- TTM ratios retain all four-quarter (or separately approved equivalent) operands, normalized revision IDs, source observation versions and period keys; missing/incompatible operands produce no result.
+- Decimal precision, currency/unit compatibility, provenance reconstruction, idempotency and authoritative versus incomplete snapshot reconciliation.
+- US-GAAP and IFRS mapping tests are separate and tied to evidence for the exact concepts approved in the registry; no mapping is inferred from a similar label.
+- All API database integration tests use the isolated temporary test runner only. Never use `dev.db` or the existing `test.db`.
+
+### 10.6 Explicit Phase 1 exclusions and deferred metrics
+
+- No SPDE scoring, valuation, portfolio decisions, or changes to criteria, weights, thresholds or missing-data policy.
+- Market prices, market capitalization, enterprise value and valuation ratios remain in the market/valuation domains. Forecasts and analyst/management expectations remain in the forecast domain. These domains may consume the approved historical financial metrics as inputs.
+- Adjusted EBITDA remains a separate optional issuer-reported metric requiring its reconciliation; no standard SEC Company Facts coverage is assumed.
+- ROIC remains a proposed metric; its exact formula requires a separate approval before implementation.
+- Operating net working capital and ratios dependent on unclassified current-asset/current-liability components are deferred until the operating-component policy and mappings are reviewed.
+- The proposed `operatingCashFlowToNetIncome` and `dilutiveShareOverhangRatio` keys/names require approval before being treated as authoritative catalog keys.
+- No segment mapping, currency conversion, custom-XBRL/document extraction, SEDAR+ adapter, automatic legacy `FinancialRecord` backfill, or issuer-link inference.
+
+### 10.7 Implementation-ready Phase 1 checklist
+
+- [ ] Approve the remaining catalog keys/definitions in section 11 and the companion decisions record.
+- [ ] Define version-controlled canonical catalog configuration and its versioning/retirement rules.
+- [ ] Define one provider-mapping registry in version-controlled configuration; remove duplicate mapping authority from adapter lists only in a separately reviewed implementation change.
+- [ ] Specify how approved catalog and registry versions are deployed/persisted in existing database tables without overwriting manual customizations or disabled mappings.
+- [ ] Identify and review each Phase 1 source concept individually for US GAAP and IFRS; do not activate unreviewed mappings.
+- [ ] Require explicit scope/attribution and other applicable dimensions; keep unknown source context raw and diagnostic.
+- [ ] Implement only validated reported metrics and approved period normalization; preserve exact raw values and signs.
+- [ ] Implement standard EBITDA and borrowing-only total debt only after their operands pass the mapping/scope/unit gates; keep reported and derived revisions separate. Keep lease-inclusive total debt under its own key.
+- [ ] Gate FCF, gross-profit/operating-income derivations and all ratios on approved formula/sign/operand policy; keep ROIC deferred for separate approval.
+- [ ] Persist formula/catalog/registry version and exact operand provenance sufficient for historical reconstruction, including complete TTM period lineage.
+- [ ] Add the regression tests in section 10.5 using isolated test data.
+- [ ] Measure annual/quarterly coverage per essential metric and issuer; report limitations without changing SPDE scores or thresholds.
+
+## 11. Remaining questions requiring approval
+
+The architectural direction in the companion decisions record is approved. The following items remain open; they must not be inferred from this proposal:
+
+1. **Stable key and definition for OCF conversion:** Approve or revise `operatingCashFlowToNetIncome` and confirm whether OCF/net income is the intended cash-conversion measure, including treatment of negative/near-zero earnings.
+2. **Share-overhang key:** Approve or revise `dilutiveShareOverhangRatio`; confirm whether the ratio of diluted to basic weighted-average shares is useful for SPDE, while keeping it distinct from realized share issuance/dilution.
+3. **Working-capital priority:** Confirm whether broad `workingCapital` is in scope and whether `operatingNetWorkingCapital` is deferred until operating current asset/liability components can be classified consistently.
+4. **Reported-versus-derived policy:** Approve the exact eligibility/reconciliation test for accepting reported gross profit, operating income, EBITDA, FCF and total debt alongside derived candidates. FCF's capex definition and sign transform require particular review.
+5. **Debt component scope:** Standard debt excludes leases by decision. Confirm the eligible borrowing categories (including supplier finance/other financing arrangements) and which source disclosures can support a reconciled total. Confirm whether optional `leaseInclusiveTotalDebt` is the desired display key.
+6. **Cash restriction and attribution vocabulary:** Confirm the finite canonical dimension values needed for unrestricted/restricted/unknown cash, consolidated/segment scope, and parent/NCI/common attribution. Unknown values must remain diagnostics, not `{}`.
+7. **ROIC:** Approve its exact numerator, tax treatment, invested-capital definition, opening/closing balance policy and lease treatment separately before calculation.
+8. **TTM representation:** Confirm whether an `INSTANT` ratio plus exact operand period keys in derivation metadata is sufficient, or if the period model needs an explicit trailing-duration representation. Provenance to every operand is mandatory either way.
+9. **Formula/config version persistence:** Confirm the required audit fields and whether existing `algorithmVersion`, `derivationParameters` and `sourceFingerprint` are sufficient to retain catalog and mapping-registry versions for both reported and derived revisions.
+10. **Segment phase:** Determine which segment reporting and stable segment identities are in scope after Phase 1.
+11. **Metric priority/coverage denominator:** Confirm essential/recommended/optional labels and how issuer coverage is measured before assessment integration. This must not alter existing scoring weights or missing-data behavior.
+12. **Canadian acquisition:** Determine SEDAR+ retrieval permissions, documentation coverage, issuer identity and attainable history before implementation.
+13. **FX policy:** Decide separately whether and how any downstream market/valuation calculation converts reporting currency, with dated FX provenance. No conversion is assumed in this proposal.
 
 ## 12. Files inspected
 
 - [AGENTS.md](../AGENTS.md)
 - [SPDE-PROJECT-STATUS.md](./SPDE-PROJECT-STATUS.md)
+- [financial-metric-catalog-decisions.md](./financial-metric-catalog-decisions.md) (companion decision record)
 - [schema.prisma](../apps/api/prisma/schema.prisma)
 - [financial-catalog.ts](../apps/api/src/providers/financial/financial-catalog.ts)
 - [financial-catalog.test.ts](../apps/api/src/providers/financial/financial-catalog.test.ts)
