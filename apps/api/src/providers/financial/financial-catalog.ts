@@ -107,13 +107,7 @@ export async function ensureSecMetricCatalog(
     await tx.financialMetricDefinition.upsert({
       where: { key: definition.key },
       create: definition,
-      update: {
-        displayName: definition.displayName,
-        expectedPeriodKind: definition.expectedPeriodKind,
-        valueKind: definition.valueKind,
-        canonicalUnit: definition.canonicalUnit,
-        signConvention: definition.signConvention,
-      },
+      update: {},
     });
   }
 
@@ -156,12 +150,7 @@ export async function ensureSecMetricCatalog(
         dimensionsKey,
         mappingPriority: mapping.mappingPriority ?? 0,
       },
-      update: {
-        metricDefinitionId,
-        dimensionsKey,
-        mappingPriority: mapping.mappingPriority ?? 0,
-        isActive: true,
-      },
+      update: {},
     });
   }
 }
