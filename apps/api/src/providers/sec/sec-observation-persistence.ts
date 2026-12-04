@@ -1,5 +1,10 @@
-
+import { createHash } from "node:crypto";
+import type { Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
+import {
+  canonicalizeDecimal,
+  decimalToNumber,
+} from "../financial/financial-decimal.js";
 import type {
   SecFactObservation,
   SecFinancialDataResult,
@@ -8,9 +13,12 @@ import { createObservationKey } from "./sec-observation-key.js";
 
 export interface PersistSecObservationsResult {
   instrumentId: string;
+  issuerId: string;
   received: number;
   inserted: number;
   alreadyExisted: number;
+  versionsInserted: number;
+  versionsAlreadyExisted: number;
 }
 
 function toDate(value: string | null): Date | null {
@@ -34,13 +42,23 @@ function createSourceUrl(cik: string): string {
   return `https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`;
 }
 
+function currencyFromUnit(unit: string): string | null {
+  const match = /^([A-Z]{3})(?:\/|$)/.exec(unit);
+  return match?.[1] ?? null;
+}
+
 function buildObservationData(
   instrumentId: string,
+  issuerId: string,
   observation: SecFactObservation,
   sourceUrl: string,
+  retrievedAt: string,
 ) {
+  const valueDecimal = canonicalizeDecimal(
+    observation.valueDecimal ?? observation.value,
+  );
   const observationKey = createObservationKey({
-    instrumentId,
+    issuerId,
     taxonomy: observation.taxonomy,
     tag: observation.tag,
     unit: observation.unit,
@@ -50,7 +68,6 @@ function buildObservationData(
     filed: observation.filed,
     form: observation.form,
   });
-
   const periodEnd = toDate(observation.end);
 
   if (!periodEnd) {
@@ -58,24 +75,139 @@ function buildObservationData(
   }
 
   return {
-    instrumentId,
-    metric: observation.metric,
-    taxonomy: observation.taxonomy,
-    tag: observation.tag,
-    value: observation.value,
-    unit: observation.unit,
-    periodStart: toDate(observation.start),
-    periodEnd,
-    fiscalYear: observation.fiscalYear,
-    fiscalPeriod: observation.fiscalPeriod,
-    frame: null,
-    source: "SEC_EDGAR",
-    sourceUrl,
-    filingForm: observation.form,
-    accessionNumber: observation.accessionNumber,
-    filedAt: toDate(observation.filed),
-    observationKey,
+    parent: {
+      instrumentId,
+      issuerId,
+      metric: observation.metric,
+      taxonomy: observation.taxonomy,
+      tag: observation.tag,
+      value: decimalToNumber(valueDecimal),
+      unit: observation.unit,
+      periodStart: toDate(observation.start),
+      periodEnd,
+      fiscalYear: observation.fiscalYear,
+      fiscalPeriod: observation.fiscalPeriod,
+      frame: null,
+      source: "SEC_EDGAR",
+      sourceUrl,
+      filingForm: observation.form,
+      accessionNumber: observation.accessionNumber,
+      filedAt: toDate(observation.filed),
+      observationKey,
+    },
+    version: {
+      valueDecimal,
+      precisionStatus: "SOURCE_EXACT",
+      currency: currencyFromUnit(observation.unit),
+      unit: observation.unit,
+      periodStart: toDate(observation.start),
+      periodEnd,
+      fiscalYear: observation.fiscalYear,
+      fiscalPeriod: observation.fiscalPeriod,
+      frame: null,
+      source: "SEC_EDGAR",
+      sourceUrl,
+      filingForm: observation.form,
+      accessionNumber: observation.accessionNumber,
+      filedAt: toDate(observation.filed),
+      sourceDimensionsJson: observation.sourceDimensionsJson,
+      retrievedAt: new Date(retrievedAt),
+    },
   };
+}
+
+function fingerprintVersion(
+  version: ReturnType<typeof buildObservationData>["version"],
+): string {
+  const content = JSON.stringify([
+    version.valueDecimal,
+    version.currency,
+    version.unit,
+    version.periodStart?.toISOString() ?? null,
+    version.periodEnd.toISOString(),
+    version.fiscalYear,
+    version.fiscalPeriod,
+    version.frame,
+    version.source,
+    version.sourceUrl,
+    version.filingForm,
+    version.accessionNumber,
+    version.filedAt?.toISOString() ?? null,
+    version.sourceDimensionsJson,
+  ]);
+
+  return createHash("sha256").update(content).digest("hex");
+}
+
+async function resolveIssuer(
+  tx: Prisma.TransactionClient,
+  instrumentId: string,
+  cik: string,
+  entityName: string,
+): Promise<string> {
+  const instrument = await tx.instrument.findUnique({
+    where: { id: instrumentId },
+    select: { id: true, issuerId: true },
+  });
+
+  if (!instrument) {
+    throw new Error(`Instrument not found: ${instrumentId}`);
+  }
+
+  const identifier = await tx.issuerIdentifier.findUnique({
+    where: {
+      provider_identifierType_identifierValue: {
+        provider: "SEC_EDGAR",
+        identifierType: "CIK",
+        identifierValue: cik,
+      },
+    },
+    select: { issuerId: true },
+  });
+
+  if (identifier) {
+    if (instrument.issuerId && instrument.issuerId !== identifier.issuerId) {
+      throw new Error(
+        "Instrument is already associated with a different issuer; identity review is required.",
+      );
+    }
+
+    if (!instrument.issuerId) {
+      await tx.instrument.update({
+        where: { id: instrument.id },
+        data: { issuerId: identifier.issuerId },
+      });
+    }
+
+    return identifier.issuerId;
+  }
+
+  if (instrument.issuerId) {
+    throw new Error(
+      "Instrument has an issuer association without a matching SEC CIK; identity review is required.",
+    );
+  }
+
+  const issuer = await tx.issuer.create({
+    data: {
+      legalName: entityName,
+      identifiers: {
+        create: {
+          provider: "SEC_EDGAR",
+          identifierType: "CIK",
+          identifierValue: cik,
+        },
+      },
+    },
+    select: { id: true },
+  });
+
+  await tx.instrument.update({
+    where: { id: instrument.id },
+    data: { issuerId: issuer.id },
+  });
+
+  return issuer.id;
 }
 
 export async function persistSecObservations(
@@ -93,73 +225,97 @@ export async function persistSecObservations(
   }
 
   const sourceUrl = createSourceUrl(result.cik);
-
   let inserted = 0;
   let alreadyExisted = 0;
+  let versionsInserted = 0;
+  let versionsAlreadyExisted = 0;
+  let issuerId = "";
 
   await prisma.$transaction(async (tx) => {
-    const instrument = await tx.instrument.findUnique({
-      where: { id: normalizedInstrumentId },
-      select: { id: true },
-    });
-
-    if (!instrument) {
-      throw new Error(
-        `Instrument not found: ${normalizedInstrumentId}`,
-      );
-    }
+    issuerId = await resolveIssuer(
+      tx,
+      normalizedInstrumentId,
+      result.cik,
+      result.entityName,
+    );
 
     for (const observation of result.observations) {
-      if (!Number.isFinite(observation.value)) {
-        throw new Error(
-          `Invalid SEC observation value for ${observation.metric}.`,
-        );
-      }
-
       const data = buildObservationData(
         normalizedInstrumentId,
+        issuerId,
         observation,
         sourceUrl,
+        result.retrievedAt,
       );
-
       const existing = await tx.financialObservation.findUnique({
-        where: { observationKey: data.observationKey },
-        select: { id: true },
+        where: { observationKey: data.parent.observationKey },
+        select: { id: true, issuerId: true },
       });
 
+      let observationId: string;
+
       if (existing) {
+        if (existing.issuerId !== issuerId) {
+          throw new Error(
+            "Stored SEC observation has an inconsistent issuer association.",
+          );
+        }
+
+        observationId = existing.id;
         alreadyExisted++;
       } else {
+        const created = await tx.financialObservation.create({
+          data: data.parent,
+          select: { id: true },
+        });
+
+        observationId = created.id;
         inserted++;
       }
 
-      await tx.financialObservation.upsert({
-        where: {
-          observationKey: data.observationKey,
-        },
-        create: data,
-        update: {
-          metric: data.metric,
-          value: data.value,
-          fiscalYear: data.fiscalYear,
-          fiscalPeriod: data.fiscalPeriod,
-          periodStart: data.periodStart,
-          periodEnd: data.periodEnd,
-          frame: data.frame,
-          sourceUrl: data.sourceUrl,
-          filingForm: data.filingForm,
-          accessionNumber: data.accessionNumber,
-          filedAt: data.filedAt,
-          retrievedAt: new Date(),
+      const contentFingerprint = fingerprintVersion(data.version);
+      const existingVersion =
+        await tx.financialObservationVersion.findUnique({
+          where: {
+            observationId_contentFingerprint: {
+              observationId,
+              contentFingerprint,
+            },
+          },
+          select: { id: true },
+        });
+
+      if (existingVersion) {
+        versionsAlreadyExisted++;
+        continue;
+      }
+
+      const latestVersion =
+        await tx.financialObservationVersion.findFirst({
+          where: { observationId },
+          orderBy: { versionNumber: "desc" },
+          select: { versionNumber: true },
+        });
+
+      await tx.financialObservationVersion.create({
+        data: {
+          ...data.version,
+          observationId,
+          versionNumber: (latestVersion?.versionNumber ?? 0) + 1,
+          contentFingerprint,
         },
       });
+      versionsInserted++;
     }
   });
 
   return {
     instrumentId: normalizedInstrumentId,
+    issuerId,
     received: result.observations.length,
     inserted,
     alreadyExisted,
+    versionsInserted,
+    versionsAlreadyExisted,
   };
 }

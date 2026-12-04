@@ -22,6 +22,7 @@ model Instrument {
   shareClass   String?
   isCdr        Boolean  @default(false)
   isActive     Boolean  @default(true)
+  issuerId     String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -32,10 +33,37 @@ model Instrument {
   financialObservations FinancialObservation[]
   forecasts    ForecastRecord[]
   newsLinks    NewsInstrument[]
+  issuer       Issuer? @relation(fields: [issuerId], references: [id], onDelete: Restrict)
 
   @@unique([symbol, exchange])
   @@index([instrumentType])
   @@index([isActive])
+  @@index([issuerId])
+}
+
+model Issuer {
+  id        String   @id @default(cuid())
+  legalName String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  identifiers  IssuerIdentifier[]
+  instruments  Instrument[]
+  observations FinancialObservation[]
+  periods      FinancialPeriod[]
+}
+
+model IssuerIdentifier {
+  id              String @id @default(cuid())
+  issuerId        String
+  provider        String
+  identifierType  String
+  identifierValue String
+
+  issuer Issuer @relation(fields: [issuerId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, identifierType, identifierValue])
+  @@index([issuerId])
 }
 
 model BasketVersion {
@@ -206,6 +234,7 @@ model CriterionResult {
 model FinancialObservation {
   id               String   @id @default(cuid())
   instrumentId     String
+  issuerId         String?
 
   // Original SEC XBRL fact
   metric           String
@@ -235,11 +264,160 @@ model FinancialObservation {
   createdAt        DateTime @default(now())
 
 instrument Instrument @relation(fields: [instrumentId], references: [id])
+  issuer     Issuer? @relation(fields: [issuerId], references: [id], onDelete: Restrict)
+  versions   FinancialObservationVersion[]
 
   @@index([instrumentId, fiscalYear])
   @@index([instrumentId, metric, periodEnd])
   @@index([instrumentId, taxonomy, tag])
   @@index([accessionNumber])
+  @@index([issuerId, fiscalYear])
+}
+
+model FinancialObservationVersion {
+  id                   String    @id @default(cuid())
+  observationId        String
+  versionNumber        Int
+  contentFingerprint   String
+  valueDecimal         String
+  precisionStatus      String
+  currency             String?
+  unit                 String
+  periodStart          DateTime?
+  periodEnd            DateTime
+  fiscalYear           Int?
+  fiscalPeriod         String?
+  frame                String?
+  source               String
+  sourceUrl            String?
+  filingForm           String?
+  accessionNumber      String?
+  filedAt              DateTime?
+  sourceDimensionsJson String?
+  retrievedAt          DateTime
+  createdAt            DateTime  @default(now())
+
+  observation   FinancialObservation    @relation(fields: [observationId], references: [id], onDelete: Restrict)
+  metricSources FinancialMetricSource[]
+
+  @@unique([observationId, contentFingerprint])
+  @@unique([observationId, versionNumber])
+  @@index([source, filedAt])
+  @@index([accessionNumber])
+  @@index([observationId, filedAt])
+}
+
+model FinancialPeriod {
+  id              String    @id @default(cuid())
+  issuerId        String
+  periodKey       String
+  periodKind      String
+  durationType    String?
+  fiscalYear      Int?
+  fiscalQuarter   Int?
+  periodStart     DateTime?
+  periodEnd       DateTime?
+  measurementDate DateTime?
+  createdAt       DateTime  @default(now())
+
+  issuer  Issuer                      @relation(fields: [issuerId], references: [id], onDelete: Restrict)
+  metrics NormalizedFinancialMetric[]
+
+  @@unique([issuerId, periodKey])
+  @@index([issuerId, periodKind, durationType, fiscalYear])
+  @@index([issuerId, measurementDate])
+}
+
+model FinancialMetricDefinition {
+  id                 String  @id @default(cuid())
+  key                String  @unique
+  displayName        String
+  expectedPeriodKind String
+  valueKind          String
+  canonicalUnit      String?
+  signConvention     String?
+
+  mappings FinancialMetricMapping[]
+  metrics  NormalizedFinancialMetric[]
+}
+
+model FinancialMetricMapping {
+  id                   String  @id @default(cuid())
+  provider             String
+  sourceNamespace      String
+  sourceMetric         String
+  sourceUnit           String
+  metricDefinitionId   String
+  dimensionsKey        String  @default("{}")
+  dimensionMappingJson String?
+  providerPriority     Int     @default(0)
+  mappingPriority      Int     @default(0)
+  isActive             Boolean @default(true)
+
+  metricDefinition FinancialMetricDefinition @relation(fields: [metricDefinitionId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, sourceNamespace, sourceMetric, sourceUnit])
+  @@index([provider, sourceNamespace, sourceMetric, isActive])
+}
+
+model NormalizedFinancialMetric {
+  id                     String    @id @default(cuid())
+  financialPeriodId      String
+  metricDefinitionId     String
+  dimensionsKey          String    @default("{}")
+  currentRevisionId      String?   @unique
+  selectionStatus        String    @default("UNSELECTED")
+  selectionPolicyVersion String?
+  selectionReason        String?
+  selectionUpdatedAt     DateTime?
+  createdAt              DateTime  @default(now())
+
+  period          FinancialPeriod                     @relation(fields: [financialPeriodId], references: [id], onDelete: Restrict)
+  definition      FinancialMetricDefinition           @relation(fields: [metricDefinitionId], references: [id], onDelete: Restrict)
+  revisions       NormalizedFinancialMetricRevision[] @relation("MetricRevisions")
+  currentRevision NormalizedFinancialMetricRevision?  @relation("SelectedFinancialRevision", fields: [currentRevisionId], references: [id], onDelete: Restrict)
+
+  @@unique([financialPeriodId, metricDefinitionId, dimensionsKey])
+  @@index([metricDefinitionId, financialPeriodId])
+  @@index([selectionStatus])
+}
+
+model NormalizedFinancialMetricRevision {
+  id                   String   @id @default(cuid())
+  normalizedMetricId   String
+  revisionNumber       Int
+  revisionKey          String   @unique
+  valueDecimal         String
+  unit                 String
+  currency             String?
+  valueOrigin          String
+  derivationMethod     String?
+  algorithmVersion     String?
+  derivationParameters String?
+  sourceFingerprint    String
+  createdAt            DateTime @default(now())
+
+  metric      NormalizedFinancialMetric  @relation("MetricRevisions", fields: [normalizedMetricId], references: [id], onDelete: Restrict)
+  selectedFor NormalizedFinancialMetric? @relation("SelectedFinancialRevision")
+  sources     FinancialMetricSource[]
+
+  @@unique([normalizedMetricId, revisionNumber])
+  @@unique([normalizedMetricId, id])
+  @@index([normalizedMetricId, createdAt])
+}
+
+model FinancialMetricSource {
+  id                   String @id @default(cuid())
+  revisionId           String
+  observationVersionId String
+  operandRole          String
+  operandOrder         Int
+
+  revision           NormalizedFinancialMetricRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  observationVersion FinancialObservationVersion       @relation(fields: [observationVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([revisionId, observationVersionId, operandRole, operandOrder])
+  @@index([observationVersionId])
 }
 
 model FinancialRecord {

@@ -1,7 +1,6 @@
 
 import { randomUUID } from "node:crypto";
 import {
-  afterEach,
   describe,
   expect,
   it,
@@ -14,7 +13,12 @@ import type {
 } from "./sec-facts-service.js";
 import { persistSecObservations } from "./sec-observation-persistence.js";
 
-const createdInstrumentIds: string[] = [];
+function randomCik(): string {
+  const uuidHex = randomUUID().replace(/-/g, "");
+  const value = 1_000_000_000n +
+    BigInt(`0x${uuidHex}`) % 9_000_000_000n;
+  return value.toString();
+}
 
 async function createTestInstrument(): Promise<string> {
   const suffix = randomUUID();
@@ -29,8 +33,6 @@ async function createTestInstrument(): Promise<string> {
     },
   });
 
-  createdInstrumentIds.push(instrument.id);
-
   return instrument.id;
 }
 
@@ -41,8 +43,10 @@ function makeObservation(
     metric: "revenue",
     taxonomy: "us-gaap",
     tag: "RevenueFromContractWithCustomerExcludingAssessedTax",
-    value: 1000000,
+    value: overrides.value ?? 1000000,
+    valueDecimal: String(overrides.value ?? 1000000),
     unit: "USD",
+    sourceDimensionsJson: null,
     start: "2025-01-01",
     end: "2025-03-31",
     fiscalYear: 2025,
@@ -58,7 +62,7 @@ function makeResult(
   observations: SecFactObservation[],
 ): SecFinancialDataResult {
   return {
-    cik: "0000320193",
+    cik: randomCik(),
     entityName: "Test Corporation",
     source: "SEC_EDGAR",
     retrievedAt: new Date().toISOString(),
@@ -69,25 +73,18 @@ function makeResult(
   };
 }
 
-afterEach(async () => {
-  for (const instrumentId of createdInstrumentIds) {
-    await prisma.financialObservation.deleteMany({
-      where: { instrumentId },
-    });
-
-    await prisma.instrument.delete({
-      where: { id: instrumentId },
-    });
-  }
-
-  createdInstrumentIds.length = 0;
-});
+async function persist(
+  instrumentId: string,
+  result: SecFinancialDataResult,
+) {
+  return persistSecObservations(instrumentId, result);
+}
 
 describe("SEC observation persistence", () => {
   it("inserts observations on the first import", async () => {
     const instrumentId = await createTestInstrument();
 
-    const result = await persistSecObservations(
+    const result = await persist(
       instrumentId,
       makeResult([makeObservation()]),
     );
@@ -95,27 +92,36 @@ describe("SEC observation persistence", () => {
     expect(result.received).toBe(1);
     expect(result.inserted).toBe(1);
     expect(result.alreadyExisted).toBe(0);
+    expect(result.versionsInserted).toBe(1);
+    expect(result.versionsAlreadyExisted).toBe(0);
 
     const count = await prisma.financialObservation.count({
       where: { instrumentId },
     });
 
     expect(count).toBe(1);
+
+    const observation = await prisma.financialObservation.findFirstOrThrow({
+      where: { instrumentId },
+    });
+    const versionCount = await prisma.financialObservationVersion.count({
+      where: { observationId: observation.id },
+    });
+    expect(versionCount).toBe(1);
   });
 
   it("does not create duplicates when importing the same observation again", async () => {
     const instrumentId = await createTestInstrument();
     const data = makeResult([makeObservation()]);
 
-    await persistSecObservations(instrumentId, data);
+    await persist(instrumentId, data);
 
-    const secondImport = await persistSecObservations(
-      instrumentId,
-      data,
-    );
+    const secondImport = await persist(instrumentId, data);
 
     expect(secondImport.inserted).toBe(0);
     expect(secondImport.alreadyExisted).toBe(1);
+    expect(secondImport.versionsInserted).toBe(0);
+    expect(secondImport.versionsAlreadyExisted).toBe(1);
 
     const count = await prisma.financialObservation.count({
       where: { instrumentId },
@@ -124,21 +130,28 @@ describe("SEC observation persistence", () => {
     expect(count).toBe(1);
   });
 
-  it("updates a corrected value without creating a duplicate", async () => {
+  it("appends a changed source version without modifying the observation", async () => {
     const instrumentId = await createTestInstrument();
 
-    await persistSecObservations(
-      instrumentId,
-      makeResult([makeObservation({ value: 1000000 })]),
-    );
+    const originalData = makeResult([
+      makeObservation({ value: 1000000 }),
+    ]);
+    await persist(instrumentId, originalData);
 
-    const corrected = await persistSecObservations(
+    const correctedData = {
+      ...originalData,
+      retrievedAt: new Date(Date.now() + 1000).toISOString(),
+      observations: [makeObservation({ value: 1200000 })],
+    };
+    const corrected = await persist(
       instrumentId,
-      makeResult([makeObservation({ value: 1200000 })]),
+      correctedData,
     );
 
     expect(corrected.inserted).toBe(0);
     expect(corrected.alreadyExisted).toBe(1);
+    expect(corrected.versionsInserted).toBe(1);
+    expect(corrected.versionsAlreadyExisted).toBe(0);
 
     const observations =
       await prisma.financialObservation.findMany({
@@ -146,7 +159,32 @@ describe("SEC observation persistence", () => {
       });
 
     expect(observations).toHaveLength(1);
-    expect(observations[0].value).toBe(1200000);
+    expect(observations[0].value).toBe(1000000);
+
+    const versions = await prisma.financialObservationVersion.findMany({
+      where: { observationId: observations[0].id },
+      orderBy: { versionNumber: "asc" },
+    });
+
+    expect(versions).toHaveLength(2);
+    expect(versions.map((version) => version.valueDecimal)).toEqual([
+      "1000000",
+      "1200000",
+    ]);
+    expect(versions.map((version) => version.versionNumber)).toEqual([1, 2]);
+
+    await expect(
+      prisma.financialObservationVersion.update({
+        where: { id: versions[0].id },
+        data: { valueDecimal: "9999999" },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.financialObservation.update({
+        where: { id: observations[0].id },
+        data: { value: 9999999 },
+      }),
+    ).rejects.toThrow();
   });
 
   it("preserves amended filings as separate observations", async () => {
@@ -163,7 +201,7 @@ describe("SEC observation persistence", () => {
       value: 1200000,
     });
 
-    const result = await persistSecObservations(
+    const result = await persist(
       instrumentId,
       makeResult([original, amended]),
     );
@@ -184,6 +222,14 @@ describe("SEC observation persistence", () => {
     expect(observations[1].accessionNumber).toBe(
       amended.accessionNumber,
     );
+    expect(observations[0].issuerId).toBe(observations[1].issuerId);
+
+    const versions = await prisma.financialObservationVersion.findMany({
+      where: { observationId: { in: observations.map(({ id }) => id) } },
+    });
+    expect(versions).toHaveLength(2);
+    expect(versions.map((version) => version.accessionNumber).sort())
+      .toEqual([original.accessionNumber, amended.accessionNumber].sort());
   });
 
   it("rolls back the complete import when an observation is invalid", async () => {
@@ -197,10 +243,7 @@ describe("SEC observation persistence", () => {
     });
 
     await expect(
-      persistSecObservations(
-        instrumentId,
-        makeResult([valid, invalid]),
-      ),
+      persist(instrumentId, makeResult([valid, invalid])),
     ).rejects.toThrow(
       "requires an accession number or a valid filing date",
     );
@@ -214,10 +257,8 @@ describe("SEC observation persistence", () => {
 
   it("rejects an unknown instrument", async () => {
     await expect(
-      persistSecObservations(
-        randomUUID(),
-        makeResult([makeObservation()]),
-      ),
-    ).rejects.toThrow("Instrument not found");
+      persist(randomUUID(), makeResult([makeObservation()])),
+    )
+      .rejects.toThrow("Instrument not found");
   });
 });

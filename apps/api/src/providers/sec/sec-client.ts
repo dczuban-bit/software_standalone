@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { isLosslessNumber, parse } from "lossless-json";
 
 const SEC_MINIMUM_REQUEST_INTERVAL_MS = 150;
 
@@ -10,6 +11,25 @@ export interface SecClientOptions {
 
 export interface SecClient {
   getJson<T>(url: string): Promise<T>;
+}
+
+export function parseSecJson<T>(text: string): T {
+  return parse(
+    text,
+    (_key, value) => {
+      if (!isLosslessNumber(value)) return value;
+
+      const exactValue = value.toString();
+
+      if (_key === "val") return exactValue;
+
+      const numericValue = Number(exactValue);
+
+      return Number.isSafeInteger(numericValue)
+        ? numericValue
+        : exactValue;
+    },
+  ) as T;
 }
 
 export function createSecClient(
@@ -91,7 +111,7 @@ export function createSecClient(
         );
       }
 
-      return (await response.json()) as T;
+      return parseSecJson<T>(await response.text());
     },
   };
 }

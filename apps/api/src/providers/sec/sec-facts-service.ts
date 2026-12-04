@@ -1,5 +1,9 @@
 
 import type { SecJsonClient } from "./sec-types.js";
+import {
+  canonicalizeDecimal,
+  decimalToNumber,
+} from "../financial/financial-decimal.js";
 
 const SEC_COMPANY_FACTS_BASE_URL =
   "https://data.sec.gov/api/xbrl/companyfacts";
@@ -9,7 +13,9 @@ export interface SecFactObservation {
   taxonomy: string;
   tag: string;
   value: number;
+  valueDecimal: string;
   unit: string;
+  sourceDimensionsJson: string | null;
   start: string | null;
   end: string;
   fiscalYear: number | null;
@@ -31,7 +37,7 @@ export interface SecFinancialDataResult {
 }
 
 interface SecXbrlFact {
-  val: number;
+  val: number | string;
   start?: string;
   end: string;
   fy?: number;
@@ -76,7 +82,7 @@ const METRIC_DEFINITIONS: MetricDefinition[] = [
   },
   {
     metric: "operatingIncome",
-    tags: ["OperatingIncomeLoss"],
+    tags: ["OperatingIncomeLoss", "OperatingProfitLoss"],
   },
   {
     metric: "netIncome",
@@ -87,7 +93,7 @@ const METRIC_DEFINITIONS: MetricDefinition[] = [
     ],
   },
   {
-    metric: "earningsPerShare",
+    metric: "eps",
     tags: [
       "EarningsPerShareDiluted",
       "EarningsPerShareBasic",
@@ -97,6 +103,7 @@ const METRIC_DEFINITIONS: MetricDefinition[] = [
     metric: "operatingCashFlow",
     tags: [
       "NetCashProvidedByUsedInOperatingActivities",
+      "CashFlowsFromUsedInOperatingActivities",
     ],
   },
   {
@@ -138,7 +145,61 @@ const METRIC_DEFINITIONS: MetricDefinition[] = [
   {
     metric: "sharesOutstanding",
     tags: [
-      "EntityCommonStockSharesOutstanding"
+      "EntityCommonStockSharesOutstanding",
+    ],
+  },
+  {
+    metric: "debt",
+    tags: [
+      "ShortTermBorrowings",
+      "LongTermDebtCurrent",
+      "LongTermDebtNoncurrent",
+      "LongTermDebtAndFinanceLeaseObligationsCurrent",
+      "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
+      "LongTermDebtAndCapitalLeaseObligationsCurrent",
+      "LongTermDebtAndCapitalLeaseObligationsNoncurrent",
+    ],
+  },
+  {
+    metric: "totalDebt",
+    tags: [],
+  },
+  {
+    metric: "dividendsPaid",
+    tags: [
+      "PaymentsOfDividendsCommonStock",
+      "PaymentsOfDividendsPreferredStockAndPreferenceStock",
+      "PaymentsOfDividends",
+    ],
+  },
+  {
+    metric: "shareRepurchases",
+    tags: [
+      "PaymentsForRepurchaseOfCommonStock",
+      "PaymentsForRepurchaseOfEquity",
+    ],
+  },
+  {
+    metric: "stockBasedCompensation",
+    tags: ["ShareBasedCompensation", "ShareBasedPaymentExpense"],
+  },
+  {
+    metric: "ebitda",
+    tags: [],
+  },
+  {
+    metric: "freeCashFlow",
+    tags: [],
+  },
+  {
+    metric: "researchAndDevelopment",
+    tags: ["ResearchAndDevelopmentExpense"],
+  },
+  {
+    metric: "interestExpense",
+    tags: [
+      "InterestExpenseNonOperating",
+      "InterestAndDebtExpense",
     ],
   },
 ];
@@ -154,28 +215,19 @@ function getCutoffDate(years: number): string {
   return cutoff.toISOString().slice(0, 10);
 }
 
-function getFactPeriodKey(
-  fact: SecFactObservation,
-  unit: string
-): string {
-  return [
-    unit,
-    fact.start ?? "INSTANT",
-    fact.end,
-  ].join("|");
-}
-
 function isSupportedFiling(form?: string): boolean {
   if (!form) return true;
 
-  return [
+  const normalizedForm = form.toUpperCase().replace(/\/A$/, "");
+
+  return new Set([
     "10-K",
     "10-Q",
     "20-F",
     "40-F",
     "6-K",
     "8-K",
-  ].includes(form);
+  ]).has(normalizedForm);
 }
 
 export class SecFactsService {
@@ -244,8 +296,6 @@ export class SecFactsService {
           )) {
             for (const fact of facts) {
               if (
-                typeof fact.val !== "number" ||
-                !Number.isFinite(fact.val) ||
                 !isValidDate(fact.end) ||
                 fact.end < cutoffDate ||
                 !isSupportedFiling(fact.form)
@@ -260,14 +310,18 @@ export class SecFactsService {
                 continue;
               }
 
+              const valueDecimal = canonicalizeDecimal(fact.val);
+
               candidates.push({
                 priority,
                 observation: {
                   metric: definition.metric,
                   taxonomy,
                   tag,
-                  value: fact.val,
+                  value: decimalToNumber(valueDecimal),
+                  valueDecimal,
                   unit,
+                  sourceDimensionsJson: null,
                   start: fact.start ?? null,
                   end: fact.end,
                   fiscalYear: fact.fy ?? null,
@@ -298,31 +352,31 @@ export class SecFactsService {
 
       const uniqueFacts = new Map<string, SecFactObservation>();
 
-        for (const candidate of candidates) {
-            const observation = candidate.observation;
+      for (const candidate of candidates) {
+        const observation = candidate.observation;
 
-            const identity = JSON.stringify([
-                observation.taxonomy,
-                observation.tag,
-                observation.unit,
-                observation.start,
-                observation.end,
-                observation.accessionNumber,
-                observation.filed,
-                observation.form,
-                observation.value,
-            ]);
+        const identity = JSON.stringify([
+          observation.taxonomy,
+          observation.tag,
+          observation.unit,
+          observation.start,
+          observation.end,
+          observation.accessionNumber,
+          observation.filed,
+          observation.form,
+          observation.valueDecimal,
+        ]);
 
-            if (!uniqueFacts.has(identity)) {
-                uniqueFacts.set(identity, observation);
-            }
+        if (!uniqueFacts.has(identity)) {
+          uniqueFacts.set(identity, observation);
         }
+      }
 
-        if (uniqueFacts.size === 0) {
+      if (uniqueFacts.size === 0) {
         unavailableMetrics.push(definition.metric);
-        } else {
+      } else {
         observations.push(...uniqueFacts.values());
-        }
+      }
     }
 
     observations.sort((a, b) => {
@@ -344,10 +398,12 @@ export class SecFactsService {
       limitations: [
         "Only standard us-gaap and ifrs-full taxonomy facts are collected.",
         "Company-specific custom XBRL concepts are not included.",
-        "Reported values retain their original units and currencies.",
+        "Reported decimal values are retained as exact canonical decimal strings.",
+        "Company Facts does not expose all provider-specific dimensional contexts.",
         "Duration facts may represent year-to-date periods rather than standalone quarters.",
-        "Quarterly normalization and annual-versus-quarterly reconciliation are not yet applied.",
-        "Derived metrics such as free cash flow are not calculated by this collector.",
+        "Period normalization and source selection are applied after raw persistence.",
+        "EBITDA and free cash flow are not currently collected or calculated.",
+        "Total debt is not currently collected as a directly disclosed total; short-term and long-term components are not aggregated.",
       ],
     };
   }

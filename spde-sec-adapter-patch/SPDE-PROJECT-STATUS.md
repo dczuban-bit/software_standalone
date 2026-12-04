@@ -1,0 +1,802 @@
+# SPDE — Project Status and Master Reference
+
+**Project:** Strategic Portfolio Decision Engine (SPDE)  
+**Status date:** November 30, 2026  
+**Project type:** Standalone investment analysis and portfolio decision-support application
+
+---
+
+# 1. Project objectives
+
+SPDE is designed to evaluate stocks and ETFs using a consistent, repeatable investment decision methodology.
+
+The system combines:
+
+- Fundamental and quantitative analysis.
+- Technical analysis.
+- Qualitative business analysis.
+- Forecast and expectations analysis.
+- News and developments analysis.
+- Valuation and growth assessment.
+- Portfolio allocation and diversification rules.
+- Instrument identity and authorization controls.
+
+The primary investment objective is a balanced growth/value approach.
+
+The engine must consider both growth potential and valuation. High growth alone is not sufficient to justify an investment.
+
+The final investment actions are:
+
+- BUY
+- SELL
+
+There is no ROTATE action. ADD and TRIM are also excluded as separate actions.
+
+SPDE is a decision-support system, not an automated trading system. It must not execute trades or automatically make final investment decisions.
+
+# 2. Authoritative investment universe
+
+Only stocks and ETFs explicitly authorized by the user are eligible for portfolio assessment and investment decisions.
+
+The user will provide:
+
+1. Portfolio snapshots.
+2. Authorized stock baskets.
+3. Authorized ETF baskets.
+
+These supplied snapshots and baskets are authoritative, including their dates and account information.
+
+Older holdings and watchlists must not be treated as the current portfolio or eligible universe unless reconfirmed.
+
+External research can discover opportunities outside the authorized universe, including:
+
+- Competitors.
+- Suppliers.
+- Customers.
+- New technologies.
+- Research and development.
+- Emerging industry developments.
+- Potential investment opportunities.
+
+However, discovery never automatically authorizes an investment or adds it to an eligible basket.
+
+# 3. Portfolio accounts and snapshots
+
+The normal workflow assumes one account per portfolio snapshot.
+
+Supported account types include:
+
+- TFSA.
+- RRSP.
+
+Do not design normal workflows around multi-account aggregation unless explicitly requested later.
+
+Portfolio snapshots provide information about current positions and allocations. They do not grant instrument authorization or basket membership.
+
+The engine must distinguish:
+
+- Current holdings.
+- Authorized investment universe.
+- Watchlist or discovery candidates.
+- Historical portfolio snapshots.
+
+# 4. Portfolio allocation methodology
+
+## 4.1 Global allocation
+
+The global portfolio allocation options are:
+
+- 50% Technology / 50% Other Sectors.
+- 60% Technology / 40% Other Sectors.
+
+The 60/40 structure allows excess allocation within the defined rules.
+
+The hard global ceiling is 75/25.
+
+The system must not exceed this ceiling.
+
+## 4.2 Excess allocation rule
+
+Excess allocation is permitted only under the 60/40 structure.
+
+- Maximum excess: 30%.
+- Excess is applied at the basket level.
+- Distribute excess equally among eligible holdings that can accept it.
+- Underlying maximum allocation limits increase by 30% when this rule applies.
+
+Do not apply excess allocation indiscriminately to every holding.
+
+## 4.3 Technology allocation
+
+Technology is divided into:
+
+- Hardware.
+- Software.
+
+Hardware and Software are allocated equally within Technology.
+
+Software is further divided equally between:
+
+- Software ETFs.
+- Software stocks.
+
+At a 50% Technology allocation, the structure is:
+
+| Basket | Portfolio allocation |
+|---|---:|
+| Hardware | 25% |
+| Software | 25% |
+| Software ETFs | 12.5% |
+| Software stocks | 12.5% |
+
+Software ETF allocation rules:
+
+- Minimum: 5%.
+- Maximum: 7.5%.
+
+Software stock allocation rules:
+
+- Minimum: 1.25%.
+- Maximum: 5%.
+
+## 4.4 Other sectors
+
+At a 50% Other Sectors allocation, the structure is:
+
+### Critical Infrastructure — 35%
+
+| Category | Allocation |
+|---|---:|
+| Energy ETF | 5% |
+| Energy stocks | 5% |
+| Industrial ETF | 7.5% |
+| Industrial stocks | 7.5% |
+| Utilities ETF | 5% |
+| Utilities stocks | 5% |
+
+### All-around sectors ETF — 7.5%
+
+### Defensive and Financial Core — 7.5%
+
+This includes:
+
+- Financials.
+- Healthcare.
+- Consumer staples.
+
+Each category has:
+
+- ETF allocation: 1.25%.
+- Stock allocation: 1.25%.
+
+Defensive and Financial Core limits:
+
+- Stock minimum: 1.25%.
+- Stock maximum: 5%.
+- ETF minimum: 1.25%.
+- ETF maximum: 7.5%.
+
+The allocation engine must enforce the structure and identify allocation conflicts rather than silently exceeding limits.
+
+# 5. Investment decision workflow
+
+## 5.1 Initial screening
+
+The initial screening stage evaluates eligible investments before conducting deeper analysis.
+
+An investment must demonstrate:
+
+1. A credible growth prospect.
+2. A credible valuation case.
+
+An investment should not advance solely because it has strong momentum or high projected growth.
+
+The system should prioritize opportunities with a reasonable relationship between expected growth and valuation.
+
+## 5.2 Deep assessment
+
+Investments that pass the initial screen proceed to deeper analysis.
+
+The engine evaluates separate category scores and their supporting data.
+
+The system must not merge all categories into one overall score.
+
+## 5.3 BUY guardrails
+
+A BUY recommendation requires all the following minimum category scores:
+
+| Category | Minimum score |
+|---|---:|
+| Fundamental & Quantitative | 60 |
+| Qualitative | 50 |
+| Forecast & Expectations | 50 |
+
+Meeting the thresholds does not automatically generate a BUY.
+
+The user retains final decision authority.
+
+## 5.4 SELL evaluation
+
+A SELL evaluation is triggered when any of the following category scores falls below 40:
+
+- Fundamental & Quantitative.
+- Qualitative.
+- Forecast & Expectations.
+
+A score below 40 triggers a review, not an automatic SELL.
+
+The system must evaluate the underlying reasons and evidence before presenting a recommendation.
+
+# 6. Scoring methodology
+
+## 6.1 Score categories
+
+Maintain five separate assessment categories:
+
+1. Fundamental & Quantitative.
+2. Technical.
+3. Qualitative.
+4. Forecast & Expectations.
+5. News.
+
+Do not create a single combined score that hides weaknesses in individual categories.
+
+Each category should display:
+
+- Raw score.
+- Confidence-adjusted score.
+- Data coverage percentage.
+- Confidence level.
+- Relevant evidence.
+- Missing data and limitations.
+
+## 6.2 Score interpretation
+
+| Score | Classification |
+|---|---|
+| 0–19 | Extremely Weak |
+| 20–39 | Weak |
+| 40–59 | Moderate |
+| 60–79 | Strong |
+| 80–100 | Exceptional |
+
+## 6.3 Fundamental & Quantitative weights
+
+| Criterion | Weight |
+|---|---:|
+| Revenue | 17 |
+| Earnings | 17 |
+| Cash Flow | 17 |
+| Valuation | 17 |
+| Debt | 12 |
+| Capital Efficiency | 10 |
+| Shareholder | 6 |
+| Dividends | 4 |
+| **Total** | **100** |
+
+## 6.4 Technical weights
+
+| Criterion | Weight |
+|---|---:|
+| Price | 25 |
+| Relative Strength | 20 |
+| Momentum | 15 |
+| Trend | 15 |
+| Volume | 15 |
+| Volatility | 10 |
+| **Total** | **100** |
+
+## 6.5 Qualitative weights
+
+| Criterion | Weight |
+|---|---:|
+| Competitive Moat | 25 |
+| Revenue Quality | 20 |
+| Management | 20 |
+| Product and Innovation | 15 |
+| Industry Positioning | 20 |
+| **Total** | **100** |
+
+## 6.6 Forecast & Expectations
+
+Forecast & Expectations is an independent assessment category.
+
+It must evaluate the quality and credibility of future business expectations, including:
+
+- Expected revenue growth.
+- Expected earnings growth.
+- Expected cash flow development.
+- Forward guidance.
+- Analyst expectations where available.
+- Estimate revisions.
+- Risks to future expectations.
+- The relationship between expected performance and current valuation.
+
+The category must distinguish credible expectations from speculative projections.
+
+Do not invent detailed weights or thresholds beyond the approved methodology. Any additional weighting framework must be documented and approved.
+
+## 6.7 News scoring
+
+Each news item receives three equally weighted scores:
+
+| Component | Weight |
+|---|---:|
+| Relevance | 1/3 |
+| Financial impact | 1/3 |
+| Expectations / surprise | 1/3 |
+
+News urgency classifications:
+
+- Critical.
+- High.
+- Moderate.
+- Low.
+
+News analysis should include relevant developments involving:
+
+- The company.
+- Competitors.
+- Suppliers.
+- Customers.
+- Industry developments.
+- New technologies and research, including pre-commercial developments.
+- ETF composition changes where relevant.
+
+Both positive and negative developments matter.
+
+News alerts should be suitable for daily monitoring when the user requests it.
+
+# 7. Data coverage and confidence
+
+## 7.1 Missing data policy
+
+There is no fixed minimum data-coverage percentage that blocks category scoring.
+
+When applicable data is unavailable or unreliable:
+
+1. Exclude the unavailable criterion.
+2. Redistribute its weight proportionally among the remaining scorable criteria within the same category.
+3. Calculate the category score using the adjusted weights.
+4. Display coverage percentage.
+5. Disclose missing information.
+6. Display the confidence level and adjusted score.
+
+Never treat missing data as zero.
+
+Never fabricate financial figures or scores.
+
+Data coverage is informational, not a hard scoring gate.
+
+## 7.2 Confidence factors
+
+| Confidence level | Factor |
+|---|---:|
+| Very High | 1.00 |
+| High | 0.90 |
+| Moderate | 0.75 |
+| Low | 0.60 |
+
+Confidence-adjusted score formula:
+
+Adjusted Score = 50 + (Raw Score - 50) × Confidence Factor
+
+This shrinks uncertain scores toward neutral 50 rather than multiplying the score directly.
+
+The raw score must always remain visible.
+
+## 7.3 Financial history requirements
+
+Target financial history:
+
+- Five complete fiscal years of annual data.
+- Up to 20 quarters of quarterly data.
+
+Minimum acceptable history:
+
+- Three years.
+- Four years is also acceptable.
+
+When fewer than three years are available:
+
+- Do not fabricate missing history.
+- Do not treat missing periods as zero.
+- Exclude unavailable historical criteria.
+- Redistribute weights within the same category.
+- Disclose limitations and reduced confidence.
+
+Use annual data to assess long-term trends.
+
+Use quarterly data to assess recent momentum and changes in business performance.
+
+# 8. Valuation methodology
+
+The valuation framework must balance growth and valuation.
+
+The preferred initial approach includes:
+
+- A five-year discounted cash flow model.
+- Historical growth.
+- Expected future growth.
+- A blended growth assumption based on historical and future growth.
+- Free cash flow defined as operating cash flow minus capital expenditures.
+
+Previously established working assumptions:
+
+- WACC: 11% or 11.78%, depending on the assessment.
+- Terminal growth: normally 3%.
+
+These are working assumptions, not universal fixed values. The engine should disclose the assumptions used and avoid presenting them as precise facts.
+
+## 8.1 Growth and valuation relationship
+
+Higher credible growth can justify a higher valuation.
+
+However, a high-growth company can still be overvalued.
+
+A rough reasonableness rule previously established:
+
+- PE or P/FCF around 2.3 times the growth rate can be used as an initial valuation reference.
+
+This is a screening heuristic, not a universal valuation law.
+
+## 8.2 PEG scoring reference
+
+Previously established PEG scoring reference:
+
+| PEG | Score |
+|---|---:|
+| 0 | 50 |
+| 1 | 75 |
+| 2 | 100 |
+
+Preserve this scale when implementing the agreed scoring methodology.
+
+# 9. Technical analysis
+
+Technical analysis should evaluate:
+
+- Price.
+- Relative strength.
+- Momentum.
+- Trend.
+- Volume.
+- Volatility.
+
+Indicators and tools may include:
+
+- RSI.
+- MACD.
+- Relative strength.
+- JdK RS-Ratio.
+- Trend and recovery analysis.
+
+Technical analysis should help identify:
+
+- Improving momentum.
+- Weakening momentum.
+- Recovery from a decline.
+- Relative performance versus relevant benchmarks.
+- Potentially excessive volatility.
+
+Technical analysis must remain a separate category and must not override fundamental or valuation weaknesses.
+
+# 10. Instrument identity and currency
+
+Instrument identity must be verified before a basket membership can be authorized.
+
+Relevant identity fields include:
+
+- Symbol.
+- Exchange.
+- Currency.
+- Share class.
+- Instrument type.
+- CDR status.
+
+## 10.1 Canadian market imports
+
+For TD CSV imports:
+
+- Market `CA` provisionally maps to exchange `TSX`.
+- This is an initial assumption and must remain reviewable and correctable.
+- Do not block an import solely because the exact exchange is not known.
+
+## 10.2 CDR handling
+
+CDR classification is a separate instrument identity and share-class check.
+
+Do not infer CDR status from the market field `CA` alone.
+
+CDRs are CAD-denominated instruments and must be distinguished from their underlying US-listed common shares.
+
+Specific established example:
+
+- `CBRS` refers to the TSX-listed CIBC CDR for Cerebras Systems.
+- It is a CAD-denominated, currency-hedged instrument.
+- It is not the NASDAQ USD common share.
+
+Preserve this distinction.
+
+## 10.3 Currency and share classes
+
+Do not treat instruments with the same underlying company as interchangeable when they differ in:
+
+- Exchange.
+- Currency.
+- Share class.
+- CDR status.
+- Instrument type.
+
+The instrument identity review must establish exactly which security the user is authorizing.
+
+# 11. Basket import, review, and activation
+
+## 11.1 Import workflow
+
+The system supports basket import into a DRAFT basket.
+
+Imported memberships must start with:
+
+`isAuthorized = false`
+
+Importing a portfolio snapshot must never authorize basket membership.
+
+Instrument creation or matching does not imply authorization.
+
+## 11.2 Membership approval
+
+Every membership requires explicit approval following review of:
+
+- Symbol.
+- Exchange.
+- Currency.
+- Share class.
+- Instrument type.
+- CDR status.
+
+Approval must not be inferred from imported data or a default value.
+
+Never use `isAuthorized ?? true`.
+
+## 11.3 Basket validation
+
+Before activation, validate:
+
+- All memberships are explicitly authorized.
+- Instruments are active.
+- Exchange and currency are present.
+- CDRs have CAD currency.
+- CDR share-class information is present.
+- Instrument type matches the basket type.
+- Allocation limits are valid.
+
+Validation failures must explain what needs to be corrected.
+
+## 11.4 Basket activation
+
+Only DRAFT baskets can be activated.
+
+Activation must:
+
+- Run full basket validation.
+- Use a database transaction.
+- Archive the previous active version with the same basket name.
+- Activate the new version.
+- Preserve historical versions.
+
+Do not bypass validation in legacy or alternative service paths.
+
+## 11.5 Assessment authorization
+
+Assessment services must require:
+
+- An active basket version.
+- An authorized membership.
+- An active instrument.
+
+A discovered instrument or portfolio holding without authorized basket membership must not become eligible for BUY/SELL assessment automatically.
+
+## 11.6 Implementation history
+
+The basket-review workflow was implemented in November 2026.
+
+A migration was created to introduce the authorization workflow and supporting database protections.
+
+The migration rebuild required special handling of existing SQLite triggers. The repaired migration was successfully applied to both the test and development databases.
+
+A legacy basket importer and activation service were subsequently hardened:
+
+- Legacy imports now delegate to the authoritative import engine.
+- Legacy imports cannot automatically authorize memberships.
+- Legacy activation delegates to full validation.
+- Regression tests were added.
+
+The user reported that the legacy hardening patch works and that the build and tests passed.
+
+# 12. Repository architecture and runtime
+
+## 12.1 Workspace
+
+This is a pnpm workspace containing apps/* and packages/*. apps/api is a TypeScript ES module API; apps/web is the React 19/Vite frontend. The named packages/* folders, configuration/*, and database/* folders are currently placeholders without source files. The active Prisma schema and migrations are under apps/api/prisma.
+
+Root scripts: pnpm dev starts API and web; pnpm build recursively builds workspace packages; pnpm test runs Vitest at the workspace root; pnpm typecheck recursively typechecks. The API package has its own database-aware test command. The web package has build, lint, and preview scripts, but no test script.
+
+## 12.2 API and database
+
+API stack: Fastify, TypeScript, Prisma 7, SQLite through better-sqlite3 and Prisma's adapter, Zod, and Vitest. Server listens on 127.0.0.1:3000 and allows the web origin http://localhost:5173.
+
+Main areas: apps/api/src/routes (assessment, basket, currency review, portfolio, SEC import); apps/api/src/engine (basket rules, scoring, assessment guardrails, currency checks, instrument import); apps/api/src/providers/sec (SEC company/fact retrieval, quarter normalization, persistence); apps/api/src/services (legacy basket adapters); apps/api/prisma (schema and migrations).
+
+Prisma configuration is apps/api/prisma.config.ts. apps/api/.env defaults DATABASE_URL to file:./dev.db. Run Prisma commands from apps/api using pnpm exec prisma. Avoid direct migration commands when the safety wrapper applies.
+
+| Path | Intended use |
+|---|---|
+| apps/api/dev.db | Persistent development database; Prisma default |
+| apps/api/prisma/test.db | Automated and migration regression tests |
+| apps/api/dev copy.db, apps/api/prisma/test copy.db, timestamped and named .bak files | Existing copies/backups; not assumed disposable |
+
+Run database scripts from apps/api. The wrapper requires explicit --target dev or --target test for status, verify, and backup. Status/verification open the selected DB read-only. Migration is restricted to dev and creates a timestamped backup first.
+
+    pnpm db:status -- --target dev
+    pnpm db:status -- --target test
+    pnpm db:verify -- --target dev
+    pnpm db:verify -- --target test
+    pnpm db:backup -- --target dev
+    pnpm db:migrate -- --target dev
+
+Migration changes dev.db; run only when intentionally applying a development migration. Never migrate test.db. The API test runner explicitly points to prisma/test.db, and tests write to that database. Do not run tests when database modification is prohibited unless an isolated disposable test DB workflow exists and is authorized. Safety scripts do not intercept every direct Prisma CLI command; do not bypass them casually.
+
+## 12.3 Current web surface
+
+The React app includes portfolio snapshots and a Basket Review interface. The basket workflow lists all versions, shows membership identity and validation details, supports explicit individual approval on drafts, creates a new draft from an active or archived version through the import API, removes memberships from drafts only, and activates only server-validated drafts. Assessment scorecards, allocation dashboards, and the complete decision/reporting workflow remain absent.
+
+# 13. Source-verified implementation status
+
+Audit date: November 30, 2026. This is a source inspection, not a claim that every live workflow was exercised.
+
+## 13.1 Implemented
+
+### Basket API
+
+- Import creates a DRAFT basket version and always stores isAuthorized=false for new memberships. Currency resolution uses explicit currency or supported exchange rules; instruments are matched or created.
+- API provides import, identity approval, validation, and activation endpoints.
+- Approval is limited to DRAFT and requires symbol, exchange, currency, share class, instrument type, and CDR status to match the stored instrument.
+- Validation checks authorization, active instrument, basket/type match, required identity, CDR CAD/share class, and paired allocation min/max within 0–100.
+- Activation is transactional, only accepts DRAFT, runs full validation, archives previous ACTIVE versions of the same name, and activates the new version.
+- The legacy import/activation adapter delegates to authoritative services and discards legacy authorization input.
+- SQLite migrations protect active basket versions and identity references. Tests cover explicit approval, validation, activation, version archival, route behavior, and legacy bypass rejection.
+- Assessment requires an active instrument with authorized membership in the selected ACTIVE basket.
+
+Limit: the UI copies recorded values to create a draft, approval requires separate explicit confirmation for each membership, and draft membership removal deletes that membership record while preserving the basket version and instrument. Allocation validation covers membership min/max only; it does not enforce the full portfolio allocation methodology.
+
+### Portfolio snapshots and TD CSV
+
+- API creates and retrieves snapshots, validates TFSA/RRSP classification, positions, identity, cash, and duplicates, and compares two snapshots of the same classified account type. Comparison reports added, removed, unchanged positions and quantity/value/weight changes.
+- Snapshot import can create or match instrument master entries. It does not create basket memberships or authorize instruments.
+- Web UI supports manual entry and TD CSV parsing, preview, field correction, warnings, import, and snapshot display. Invalid/skipped CSV rows block import.
+- TD market CA maps provisionally to TSX/CAD. US maps to a provisional US exchange identifier/USD, not verified NYSE/NASDAQ. CDR and ETF detection from description is provisional. A separate currency-review API identifies inconsistencies.
+- Historical comparison exists, but old snapshots remain historical and do not define current holdings.
+
+### Scoring and assessment
+
+- Seed data defines five independent categories and weights: Fundamental & Quantitative; Market & Technical; Qualitative; News & Developments; Forecast & Expectations. Some older requirement tables abbreviate these as Technical and News; preserve current source labels in API/database work and clarify the naming difference rather than silently renaming.
+- Scoring accepts criterion evidence supplied by the caller, excludes missing/unreliable criteria, redistributes weight among scorable criteria, reports coverage, and applies confidence shrinkage toward neutral 50.
+- Assessment stores category scores/evidence and calculates BUY guardrail and SELL review statuses from confidence-adjusted category scores. PASS does not set a BUY decision; decision remains null. SELL is review only.
+- Assessment verifies active, authorized basket membership first.
+
+Limit: arithmetic and criterion metadata exist, but callers supply scores/evidence. Automated fundamental, technical, qualitative, forecast, and news scoring pipelines and a user-facing assessment UI are absent. No merged overall score is produced.
+
+### SEC financial observations
+
+- SEC import supports active USD stocks on supported US exchanges; excludes ETFs, CDRs, and non-USD securities; defaults to five years and accepts 1–20.
+- SEC company identity resolution now uses the SEC `company_tickers_exchange.json` directory and matches both ticker and exchange. Common exchange aliases are normalized; ticker/exchange mismatches and ambiguous matches are rejected rather than guessed. The SEC directory itself is not guaranteed complete or error-free, so unresolved cases require review.
+- Company facts reads configured us-gaap and ifrs-full tags, preserves reported values/provenance, reports unavailable metrics, and persists observations idempotently. The configured raw metric set has been expanded to include cost of revenue, R&D, SG&A, interest expense, depreciation/amortization, dividends, repurchases, stock-based compensation, short-/long-term debt and working-capital metrics.
+- Quarter-normalization code can derive standalone quarters from compatible consecutive cumulative observations while preserving source observations.
+
+Limit: SEC route persists reported observations and returns derived quarters as a preview; it does not persist derived periods or normalize them into FinancialRecord. No currency/unit conversion or assessment integration exists. Automated DCF, PE/P/FCF/PEG, technical indicators, news, and forecast acquisition are absent.
+
+### Schema and migrations
+
+Prisma schema includes instruments, basket versions/memberships, portfolio snapshots/positions, assessments/category scores/criteria, raw financial observations, normalized financial records, forecasts, valuation analyses, and news/evaluations. Migration history includes initial schema, news significance, active-basket protections, financial observations, basket review, and snapshot account/cash fields. Adapter and DB selection tests exist.
+
+## 13.2 Not yet implemented as automated functionality
+
+The following approved requirements remain roadmap items: complete global and sector allocation engine (including 50/50, 60/40, 75/25 ceiling, conditional excess, category floors/caps); analysis-ready normalized financial history and adequacy/provenance workflow; automated fundamental calculations and valuation models; technical data/indicators; qualitative evidence workflow; forecast analysis; news collection/scoring/urgency; ETF-specific/composition analysis; screening, deep-assessment and reporting UI; portfolio allocation analysis and decision history.
+
+# 14. Agreed methodology reference
+
+Sections 1–11 above record established requirements, not proof that runtime implements each feature. Preserve allocation rules, category scoring, missing-data and confidence policy, financial history targets, valuation assumptions/heuristics, BUY/SELL guardrails, instrument identity, and authorization rules.
+
+The agreed identity example CBRS is the TSX-listed CIBC CAD currency-hedged Cerebras CDR, not the NASDAQ USD common share. Source validates general CDR properties but does not hard-code CBRS identification.
+
+Do not treat dated holdings CSVs, portfolio snapshots, copies, backups, or review notes as proof of current holdings or authorization. Use only user-confirmed snapshots and their as-of date. Snapshot import and external discovery never authorize a basket membership.
+
+# 15. Commands and verification status
+
+From repository root:
+
+    pnpm build
+    pnpm typecheck
+    pnpm test
+
+API database-aware tests and DB scripts should be run from apps/api. There, pnpm test invokes scripts/run-tests.ts and explicitly selects file:./prisma/test.db. Prefer it over root Vitest for API tests; the web package has no test script.
+
+Earlier project history records a user report that Prisma generation, build, and tests passed after basket hardening. That is historical, not a fresh result. Build/tests were not rerun during this documentation audit: tests write to test.db, and this task prohibited database modification. Current build/test success is therefore not independently verified in this audit. Do not claim a fresh pass based on existing dist output. Re-run build when artifact-writing is permitted; run tests only when test DB writes are allowed or an isolated disposable test DB workflow is available.
+
+# 16. Development roadmap
+
+1. Basket review UI: list drafts/memberships, show identity and authorization status, permit explicit one-by-one approval, show validation errors, activate only valid drafts, and review archived versions. Use existing API and preserve the never-auto-authorize invariant.
+2. Portfolio workflow: improve TD import review/reporting as needed; preserve date, account, source, and provisional identity warnings. Resolve unknown/ambiguous exchange data without granting basket authorization. Do not assume cross-account aggregation.
+3. Instrument identity review for symbol, exchange, currency, share class, security type, and CDR status.
+4. Financial data pipeline: normalize SEC facts to analysis-ready annual/quarterly records with provenance and transparent treatment of derived values, units, and currency. Target five complete fiscal years and up to 20 quarters; honor the approved minimum-history and missing-data policy.
+5. Implement calculation/evidence workflows for fundamentals, valuation, technical, qualitative, forecasts, and news; keep categories independent and expose evidence, coverage, confidence, and limitations.
+6. Implement the agreed portfolio allocation model and conflict reporting with boundary tests.
+7. Add screening, assessment scorecards, decision status, portfolio analysis, news monitoring, and historical comparison UI while leaving final decisions to the user.
+8. Add focused and end-to-end tests using only prisma/test.db; keep development records untouched.
+
+Target batches of about 20–25 securities where practical without skipping criteria or fabricating data. No paid AI API is assumed; keep deterministic core functionality independent of optional AI. Update this document when requirements are approved or implementation milestones are verified.
+
+
+
+# 17. Source and history discrepancies to keep visible
+
+- The earlier status called basket review the immediate next end-to-end task. Source already implements the basket review lifecycle in the API; the missing piece is the web review interface and end-to-end usability.
+- The earlier roadmap described TD CSV portfolio import as future work. Source now includes a TD CSV preview/import UI and snapshot APIs, with provisional security identification that still requires review.
+- Source contains SEC EDGAR retrieval and raw observation persistence that the earlier implementation inventory did not describe. This is data acquisition, not a completed financial-analysis pipeline.
+- The old status records that a migration was applied to dev and test databases and that build/tests passed. Those are historical user-reported results; this audit inspected migration/source but did not rerun migrations, build, or tests.
+- The approved methodology leaves detailed Forecast & Expectations weights unspecified unless separately approved. Current seed code assigns equal one-third weights to Analyst Forecast, Management Guidance, and SPDE Projection. Record this as a source implementation choice that needs methodology confirmation before treating it as approved policy.
+- Approved shorthand categories include Technical and News; source/API labels are Market & Technical and News & Developments. Keep the labels consistent within an implementation and preserve the mapping in reports.
+- Root package scripts have safety/consistency gaps: root pnpm test invokes Vitest directly without the API runner's explicit test.db URL; use the API test script, which pins prisma/test.db. Root pnpm typecheck delegates recursively, but neither apps/api nor apps/web currently declares a typecheck script. The root dev command filters @spde/web while apps/web's package name is web; verify the workspace filter before relying on root pnpm dev. Do not resolve these configuration discrepancies as part of documentation-only work.
+
+End of SPDE project reference — November 30, 2026
+
+# 19. Basket Review frontend completion update
+
+The web application now includes a Basket Review tab alongside Portfolio snapshots. It uses only the existing basket API: list versions, retrieve a version detail, explicitly approve one membership with the server's complete identity-confirmation payload, and activate a DRAFT version. The tab displays DRAFT, ACTIVE, and ARCHIVED versions; membership/authorization counts; every instrument identity field; authorization state; server validation errors; and server currency/identity review warnings.
+
+Membership approval requires the user to open a confirmation dialog, inspect symbol, name, exchange, currency, share class, type, and explicit CDR status, then check a confirmation box before the approval request is enabled. The client never infers CDR status or authorizes a membership automatically. Activation remains disabled while the loaded server validation is invalid and still displays an itemized server response if validation changes before submission. Successful approval and activation refresh the selected detail and version list.
+
+No API, database, schema, migration, or direct database write was added for this UI work. Frontend regression coverage tests basket statuses, identity detail, blocking errors versus warnings, complete explicit approval payloads, failed activation errors, and successful activation responses. The web build and frontend tests should be rerun with the package-local commands after later changes.
+
+
+# 18. Basket-review API completion update
+
+The basket-review API now exposes GET /api/baskets for all versions (including archived versions) with membership and authorization counts, and GET /api/baskets/:id for version metadata, all memberships, full instrument identity, authorization state, validation failures, and currency review warnings. Existing import, validation, explicit membership approval, and activation endpoints remain in place. Activation still delegates to the authoritative validator; invalid basket activation returns the validator's detailed 409 response. Currency identity errors from the shared currency-review rules now block validation and activation. No schema or migration change was needed.
+
+Regression coverage verifies version listing, archived-version visibility, membership identity detail, review warnings, explicit authorization state, activation rejection with useful error details, and missing-version responses. Verification on November 30, 2026: API TypeScript build passed, web production build passed, and API test suite passed (14 files, 101 tests). pnpm was unavailable in the shell, so the package-local TypeScript, Vite, and Vitest binaries were run directly; API tests used the existing Vitest setup targeting apps/api/prisma/test.db. The frontend basket-review screen was completed as recorded in section 19 and subsequent updates.
+
+# 20. Create-draft-from-existing-basket update
+
+The Basket Review interface now exposes **Create draft version** for an ACTIVE or ARCHIVED version. It chooses one greater than the highest version number listed for that basket name and sends the selected version's recorded membership identity and allocation metadata through the existing `POST /api/baskets/import` endpoint. The API import engine creates a DRAFT and explicitly sets every new membership to unauthorized. The UI then refreshes the version list and opens the newly created draft so each membership can be reviewed and approved individually.
+
+The request copies the recorded CDR value as-is and does not infer CDR status from exchange or currency. If the importer cannot accept the preserved identity fields, it returns its normal server error; the client does not attempt to repair or authorize the membership. No API code, database schema, migration, or direct database writes were added.
+
+Verification on November 30, 2026: web TypeScript build and Vite production build passed; focused frontend basket-review tests passed (2 files, 12 tests); API TypeScript build passed; API test suite passed (14 files, 101 tests) using the configured `apps/api/prisma/test.db`. Test execution used package-local binaries because pnpm is unavailable in the shell. A regression test confirms draft-import payload identity/allocation fields and absence of authorization, and a model test confirms next-version selection.
+
+# 21. Draft membership removal update
+
+To support safely correcting a test or mistaken membership during review, the API now provides `DELETE /api/baskets/:id/memberships/:membershipId`. It removes only the specified basket membership and only while its basket version is DRAFT; ACTIVE and ARCHIVED versions are protected. The basket version and shared instrument record remain in place. The web review card presents **Remove from draft** with an in-app confirmation dialog that names the instrument and version, then refreshes the detail and version counts. This action does not authorize a membership and can be used before or after explicit approval while the version remains a DRAFT.
+
+The route has regression tests confirming membership removal preserves the draft version and prevents removal from an ACTIVE basket. Verification on November 30, 2026: API TypeScript build passed, all API tests passed (14 files, 103 tests), web TypeScript and production builds passed, and focused frontend tests passed (2 files, 13 tests). One earlier overlapped API test run timed out; the subsequent sequential full run passed. Tests used `apps/api/prisma/test.db`; no development database migration was made.
+
+# 22. Draft removal confirmation usability fix
+
+The remove action previously depended on the browser-native `window.confirm` prompt. It has been replaced with an accessible in-app confirmation dialog that explicitly identifies the ticker, basket name, and draft version; users must choose **Confirm removal** before the API request is sent. The action displays an error if the request fails and refreshes the basket list and detail after success. This makes the interaction visible in embedded browsers where native prompts may not appear.
+
+Verification on November 30, 2026: web TypeScript build and Vite production build passed; focused basket-review tests passed (2 files, 13 tests). The API removal endpoint and its active-version protection were already covered by the full API suite (14 files, 103 tests). No database changes were made for this UI fix.
+
+# 23. Draft removal CORS fix
+
+The API CORS configuration now allows the `DELETE` method used by `DELETE /api/baskets/:id/memberships/:membershipId`. Browsers preflight this cross-origin request, and the prior CORS method list did not include `DELETE`, so the browser blocked the request before the draft-removal route could run. The allowed-method list now explicitly includes `DELETE` and the other standard API methods. The user confirmed draft removal worked after restarting the API with this change.
+
+No database, schema, or migration changes were made. Automated verification was attempted against the isolated `apps/api/prisma/test.db`, but the focused test command did not return output or complete in this environment; record no fresh automated test pass for this fix.
+
+
+### 2026-12-02 — SEC adapter work in progress (working copy)
+
+- Updated SEC company resolution to use the official exchange-aware ticker directory, normalize common exchange aliases, and fail closed on exchange mismatch or ambiguity.
+- Expanded configured standard-taxonomy metric tags for operating costs, R&D, SG&A, interest, depreciation/amortization, dividends, repurchases, stock compensation, debt and working capital.
+- Added unit-test cases for exchange-aware resolution and expanded metric extraction.
+- Verification so far: four direct Node smoke checks passed for SEC ticker/exchange resolution, mismatch rejection, ambiguity rejection and alias normalization. Full Vitest and TypeScript builds have not yet run: the uploaded archive contains package shims but not the pnpm package store required to execute them. No database was opened or modified, and no migration was created or applied.
+- Remaining: run the full project test/build in the user's local checkout; inspect real SEC directory exchange values; implement robust annual/quarterly `FinancialRecord` normalization and persistence with explicit derived-data provenance; then integrate validated records with scoring.

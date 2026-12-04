@@ -8,7 +8,19 @@ const apiRoot = path.resolve(
   "..",
 );
 
-const testDatabase = path.join(apiRoot, "prisma", "test.db");
+const databaseUrl = process.env.DATABASE_URL?.trim();
+
+if (!databaseUrl) {
+  throw new Error(
+    "Set DATABASE_URL to a disposable SQLite database before running API tests.",
+  );
+}
+
+if (/(?:^|[\\/])(?:dev|test)\.db(?:[?#].*)?$/i.test(databaseUrl)) {
+  throw new Error(
+    "API tests cannot use dev.db or the existing test.db.",
+  );
+}
 
 const result = spawnSync(
   "pnpm",
@@ -23,10 +35,7 @@ const result = spawnSync(
     cwd: apiRoot,
     stdio: "inherit",
     shell: process.platform === "win32",
-    env: {
-      ...process.env,
-      DATABASE_URL: "file:./prisma/test.db",
-    },
+    env: process.env,
   },
 );
 

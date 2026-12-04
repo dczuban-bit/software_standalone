@@ -1,6 +1,7 @@
 
 export interface ObservationKeyInput {
-  instrumentId: string;
+  instrumentId?: string;
+  issuerId?: string;
   taxonomy: string;
   tag: string;
   unit: string;
@@ -20,13 +21,14 @@ function isValidDate(value: string): boolean {
 export function createObservationKey(
   observation: ObservationKeyInput,
 ): string {
-  const instrumentId = observation.instrumentId.trim();
+  const instrumentId = observation.instrumentId?.trim() ?? "";
+  const issuerId = observation.issuerId?.trim() ?? "";
   const taxonomy = observation.taxonomy.trim();
   const tag = observation.tag.trim();
   const unit = observation.unit.trim();
   const end = observation.end.trim();
 
-  if (!instrumentId || !taxonomy || !tag || !unit || !end) {
+  if ((!instrumentId && !issuerId) || !taxonomy || !tag || !unit || !end) {
     throw new Error(
       "Instrument, taxonomy, tag, unit, and period end are required.",
     );
@@ -57,9 +59,12 @@ export function createObservationKey(
     );
   }
 
+  const identity = issuerId
+    ? ["SEC", "ISSUER", issuerId]
+    : ["SEC", instrumentId];
+
   return JSON.stringify([
-    "SEC",
-    instrumentId,
+    ...identity,
     taxonomy,
     tag,
     unit,

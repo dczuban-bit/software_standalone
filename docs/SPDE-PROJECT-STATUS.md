@@ -976,16 +976,30 @@ However:
 
 The system must not automatically associate two securities solely because their names look similar.
 
-## 25.5 Financial normalization requirements
+## 25.5 Financial normalization implementation status
 
-The existing financial observation model should remain the raw-data layer.
+The SEC financial normalization milestone has been implemented. `FinancialObservation` remains the raw compatibility layer; normalized metrics are stored at issuer level and remain independent of instrument identity.
 
-The next stage is to normalize observations into analysis-ready annual and quarterly records.
+Implemented and verified:
 
-Normalization must address:
+- Provider-qualified issuer identifiers and issuer-linked instruments/observations.
+- Immutable, content-fingerprinted observation versions retaining exact decimal text, source units/currency, filing accession/date, and raw provider dimensions.
+- A provider-independent metric catalog, provider mappings, canonical metric dimensions, and definitions for the broader SPDE financial metric set.
+- Distinct `INSTANT` periods and `DURATION` annual/quarterly periods.
+- Immutable normalized revisions with exact decimal values, derivation metadata, source fingerprints, and links to every source observation version.
+- Explicit current-revision selection. Reported values take precedence over derived values; filing date, amendment status, algorithm version, provider/mapping priority, and ambiguity are handled deterministically. Incompatible units/currencies and unresolved provider dimensions are not combined.
+- SEC normalization for reported annual and standalone quarterly facts, plus exact cumulative-to-standalone derivation for additive currency-amount flows when adjacent periods are available. Non-additive metrics such as EPS are not derived by subtraction.
+- Idempotent import and normalization behavior, with missing or unsupported data surfaced as diagnostics rather than filled with invented values.
+- `FinancialRecord` and its existing data remain unchanged and are retained during the transition. The new pipeline writes only normalized metric models; it does not project into or backfill `FinancialRecord`, nor automatically backfill legacy issuer relationships.
 
-- Fiscal-year differences.
-- Fiscal-quarter differences.
-- Annual versus quarterly reporting.
-- Standalone quarters versus cumulative year-to-date values.
-- Currency.
+The additive migration includes a one-time initial version snapshot for each existing raw observation, marked `LEGACY_FLOAT`; it does not infer a currency or issuer relationship. The migration and legacy snapshot were validated against newly created disposable SQLite databases. The migration has **not** been applied to `dev.db` or the existing `test.db`; neither database was modified.
+
+Remaining limitations:
+
+- SEC Company Facts coverage is limited to the supported standard taxonomies and mapped tags. Provider-specific dimensional contexts are preserved when supplied, but Company Facts does not expose every filing context.
+- EBITDA, free cash flow, and total debt are currently reported unavailable; they are not calculated or aggregated. Short-term and long-term debt remain distinct.
+- Legacy instrument-key observations remain unlinked to issuers as authorized; the first post-migration import may create issuer-keyed observations alongside them. No automatic association/backfill is performed.
+- No Canadian SEDAR+ or other provider adapter is implemented.
+- No scoring, valuation, or investment-decision logic consumes these metrics yet.
+
+Recommended next step: review SEC metric/tag mapping coverage and identity-linking procedures before adding additional providers or wiring normalized metrics into the separately governed Fundamental & Quantitative assessment.

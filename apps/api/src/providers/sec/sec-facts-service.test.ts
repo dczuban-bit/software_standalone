@@ -176,5 +176,8 @@ describe("SecFactsService", () => {
     expect(result.unavailableMetrics).toContain(
       "operatingCashFlow"
     );
+    expect(result.unavailableMetrics).toContain("totalDebt");
+    expect(result.unavailableMetrics).toContain("ebitda");
+    expect(result.unavailableMetrics).toContain("freeCashFlow");
   });
 });

@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { createSecClient } from "../providers/sec/sec-client.js";
 import { SecCompanyService } from "../providers/sec/sec-company-service.js";
 import { SecFactsService } from "../providers/sec/sec-facts-service.js";
-import { normalizeSecQuarters } from "../providers/sec/sec-quarter-normalizer.js";
+import { normalizeIssuerFinancials } from "../providers/financial/financial-normalization-service.js";
 import { persistSecObservations } from "../providers/sec/sec-observation-persistence.js";
 
 interface SecImportRequest {
@@ -125,16 +125,12 @@ export async function secImportRoutes(app: FastifyInstance) {
             historyYears
           );
 
-        const normalized = normalizeSecQuarters(
-          financialData.observations
-        );
-
-        // Persist original SEC-reported facts only.
-        // Derived standalone quarters remain separate until the
-        // database schema explicitly identifies derived records.
         const persistence = await persistSecObservations(
           instrument.id,
           financialData
+        );
+        const normalization = await normalizeIssuerFinancials(
+          persistence.issuerId,
         );
 
         return reply.code(200).send({
@@ -153,15 +149,7 @@ export async function secImportRoutes(app: FastifyInstance) {
           },
           historyYears,
           persistence,
-          normalization: {
-            reportedObservations:
-              normalized.reportedObservations.length,
-            derivedQuarterObservations:
-              normalized.derivedObservations.length,
-            derivedQuarterPreview:
-              normalized.derivedObservations,
-            limitations: normalized.limitations,
-          },
+          normalization,
           unavailableMetrics: financialData.unavailableMetrics,
           limitations: financialData.limitations,
           retrievedAt: financialData.retrievedAt,
@@ -185,6 +173,12 @@ export async function secImportRoutes(app: FastifyInstance) {
         }
 
         if (message.includes("multiple SEC matches")) {
+          return reply.code(422).send({
+            error: message,
+          });
+        }
+
+        if (message.includes("identity review is required")) {
           return reply.code(422).send({
             error: message,
           });
