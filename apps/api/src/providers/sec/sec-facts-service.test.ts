@@ -70,6 +70,125 @@ function createMockClient(): SecJsonClient {
   };
 }
 
+function createPayloadClient(payload: unknown): SecJsonClient {
+  return {
+    async getJson<T>() {
+      return payload as T;
+    },
+  };
+}
+
+const incompletePayloads: Array<{
+  name: string;
+  payload: unknown;
+}> = [
+  {
+    name: "missing facts",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+    },
+  },
+  {
+    name: "null facts",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: null,
+    },
+  },
+  {
+    name: "empty facts",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: {},
+    },
+  },
+  {
+    name: "malformed taxonomy",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: {
+        "us-gaap": [],
+      },
+    },
+  },
+  {
+    name: "empty taxonomy observations",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: {
+        "us-gaap": {
+          Assets: {
+            units: {
+              USD: [],
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: "malformed concept units",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: {
+        "us-gaap": {
+          Assets: {
+            units: [],
+          },
+        },
+      },
+    },
+  },
+  {
+    name: "malformed fact value",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: {
+        "us-gaap": {
+          Assets: {
+            units: {
+              USD: [
+                {
+                  end: "2026-09-26",
+                  val: "not-a-decimal",
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: "invalid fact date",
+    payload: {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: {
+        "us-gaap": {
+          Assets: {
+            units: {
+              USD: [
+                {
+                  end: "2026-02-31",
+                  val: 100,
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+];
+
 describe("SecFactsService", () => {
   it("retrieves and extracts company financial facts", async () => {
     const client = createMockClient();
@@ -154,27 +273,13 @@ describe("SecFactsService", () => {
     );
   });
 
-  it("reports metrics that are not available", async () => {
-    const client: SecJsonClient = {
-      async getJson<T>() {
-        return {
-          cik: 320193,
-          entityName: "Apple Inc.",
-          facts: {},
-        } as T;
-      },
-    };
+  it("separates payload completeness from unavailable metrics", async () => {
+    const result = await new SecFactsService(
+      createMockClient()
+    ).getFinancialData("0000320193");
 
-    const service = new SecFactsService(client);
-
-    const result = await service.getFinancialData(
-      "0000320193"
-    );
-
-    expect(result.observations).toHaveLength(0);
-    expect(result.unavailableMetrics).toContain(
-      "revenue"
-    );
+    expect(result.isComplete).toBe(true);
+    expect(result.observations.length).toBeGreaterThan(0);
     expect(result.unavailableMetrics).toContain(
       "operatingCashFlow"
     );
@@ -183,21 +288,67 @@ describe("SecFactsService", () => {
     expect(result.unavailableMetrics).toContain("freeCashFlow");
   });
 
-  it("marks a malformed facts payload incomplete", async () => {
-    const client: SecJsonClient = {
-      async getJson<T>() {
-        return {
-          cik: 320193,
-          entityName: "Apple Inc.",
-        } as T;
+  it("accepts valid IFRS and DEI taxonomy structures", async () => {
+    const payload = {
+      cik: 320193,
+      entityName: "Apple Inc.",
+      facts: {
+        "ifrs-full": {
+          Revenues: {
+            label: "Revenue",
+            units: {
+              USD: [
+                {
+                  start: "2025-10-01",
+                  end: "2026-09-30",
+                  val: "123.45",
+                  form: "20-F",
+                },
+              ],
+            },
+          },
+        },
+        dei: {
+          EntityCommonStockSharesOutstanding: {
+            label: "Shares outstanding",
+            units: {
+              shares: [
+                {
+                  end: "2026-09-30",
+                  val: "1000",
+                  form: "20-F",
+                },
+              ],
+            },
+          },
+        },
       },
     };
+    const result = await new SecFactsService(
+      createPayloadClient(payload)
+    ).getFinancialData("0000320193");
 
-    const result = await new SecFactsService(client).getFinancialData(
-      "0000320193",
-    );
-
-    expect(result.isComplete).toBe(false);
-    expect(result.observations).toHaveLength(0);
+    expect(result.isComplete).toBe(true);
+    expect(result.observations).toHaveLength(1);
+    expect(result.observations[0]).toMatchObject({
+      metric: "revenue",
+      taxonomy: "ifrs-full",
+      valueDecimal: "123.45",
+    });
   });
+
+  it.each(incompletePayloads)(
+    "keeps $name facts non-authoritative",
+    async ({ payload }) => {
+      const result = await new SecFactsService(
+        createPayloadClient(payload)
+      ).getFinancialData("0000320193");
+
+      expect(result.isComplete).toBe(false);
+      expect(result.observations).toHaveLength(0);
+      expect(result.limitations).toContain(
+        "SEC Company Facts payload is missing or structurally invalid; this import is non-authoritative and existing normalized selections are retained."
+      );
+    }
+  );
 });

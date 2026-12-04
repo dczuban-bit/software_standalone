@@ -1018,3 +1018,11 @@ The following stabilization changes were implemented and verified:
 - The SEC dimension-translation framework remains deferred until a provider requiring it is introduced. Selection status is mutable on the normalized metric; a separate append-only selection-decision history is not implemented.
 
 Verification: API TypeScript build passed during the stabilization implementation. The final root `pnpm test` run passed: API 22 files / 136 tests and web 2 files / 13 tests. Seven existing migrations were applied only to the API runner's newly created temporary SQLite database, and its temporary directory was removed. No migration was applied to `dev.db` or the existing `test.db`; no development or existing test database was modified.
+
+## 25.7 SEC Company Facts snapshot completeness validation
+
+SEC snapshot completeness now requires a non-empty facts object containing structurally valid taxonomy, concept, unit, and observation records. Fact values and dates are validated before the payload can be considered authoritative. Taxonomy names are not hard-coded by the validator, so valid IFRS and DEI taxonomy structures are accepted; metric extraction remains limited to the supported `us-gaap` and `ifrs-full` mappings.
+
+Missing, null, empty, or malformed facts return `isComplete: false`, produce no observations from the invalid payload, and include an explicit limitation stating that normalization is non-authoritative and existing selections are retained. The SEC route passes this state as `INCOMPLETE`; the existing normalizer skips reconciliation for incomplete inputs. Structurally valid payloads remain complete even when individual metrics are unavailable.
+
+Verification: API TypeScript build passed; the isolated API suite passed (22 files, 144 tests). Seven migrations ran only against the test runner's temporary SQLite database, which was removed. No schema or migration changes were made, and neither `dev.db` nor the existing `test.db` was modified.

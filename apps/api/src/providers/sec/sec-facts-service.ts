@@ -40,13 +40,13 @@ export interface SecFinancialDataResult {
 
 interface SecXbrlFact {
   val: number | string;
-  start?: string;
+  start?: string | null;
   end: string;
-  fy?: number;
-  fp?: string;
-  form?: string;
-  filed?: string;
-  accn?: string;
+  fy?: number | null;
+  fp?: string | null;
+  form?: string | null;
+  filed?: string | null;
+  accn?: string | null;
 }
 
 interface SecXbrlConcept {
@@ -207,8 +207,11 @@ const METRIC_DEFINITIONS: MetricDefinition[] = [
 ];
 
 function isValidDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(Date.parse(value));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value;
 }
 
 function getCutoffDate(years: number): string {
@@ -217,7 +220,7 @@ function getCutoffDate(years: number): string {
   return cutoff.toISOString().slice(0, 10);
 }
 
-function isSupportedFiling(form?: string): boolean {
+function isSupportedFiling(form?: string | null): boolean {
   if (!form) return true;
 
   const normalizedForm = form.toUpperCase().replace(/\/A$/, "");
@@ -230,6 +233,115 @@ function isSupportedFiling(form?: string): boolean {
     "6-K",
     "8-K",
   ]).has(normalizedForm);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value);
+}
+
+function isValidFact(value: unknown): value is SecXbrlFact {
+  if (
+    !isRecord(value) ||
+    typeof value.end !== "string" ||
+    !isValidDate(value.end)
+  ) {
+    return false;
+  }
+
+  if (
+    value.fy !== undefined &&
+    value.fy !== null &&
+    (typeof value.fy !== "number" || !Number.isInteger(value.fy))
+  ) {
+    return false;
+  }
+
+  for (const field of ["fp", "form", "filed", "accn"] as const) {
+    const fieldValue = value[field];
+    if (
+      fieldValue !== undefined &&
+      fieldValue !== null &&
+      (typeof fieldValue !== "string" || !fieldValue.trim())
+    ) {
+      return false;
+    }
+  }
+
+  if (
+    typeof value.filed === "string" &&
+    !isValidDate(value.filed)
+  ) {
+    return false;
+  }
+
+  if (
+    (typeof value.val !== "number" && typeof value.val !== "string") ||
+    (typeof value.val === "number" && !Number.isFinite(value.val))
+  ) {
+    return false;
+  }
+
+  if (
+    value.start !== undefined &&
+    value.start !== null &&
+    (
+      typeof value.start !== "string" ||
+      !isValidDate(value.start) ||
+      value.start > value.end
+    )
+  ) {
+    return false;
+  }
+
+  try {
+    decimalToNumber(canonicalizeDecimal(value.val));
+  } catch (error) {
+    if (error instanceof Error) return false;
+    throw error;
+  }
+
+  return true;
+}
+
+function isValidCompanyFactsPayload(
+  value: unknown,
+): value is Record<string, Record<string, SecXbrlConcept>> {
+  if (!isRecord(value)) return false;
+
+  const taxonomies = Object.entries(value);
+  if (taxonomies.length === 0) return false;
+
+  let hasObservation = false;
+  for (const [taxonomy, rawConcepts] of taxonomies) {
+    if (!taxonomy.trim() || !isRecord(rawConcepts)) {
+      return false;
+    }
+
+    for (const [tag, rawConcept] of Object.entries(rawConcepts)) {
+      if (
+        !tag.trim() ||
+        !isRecord(rawConcept) ||
+        !isRecord(rawConcept.units)
+      ) {
+        return false;
+      }
+
+      for (const [unit, rawFacts] of Object.entries(rawConcept.units)) {
+        if (!unit.trim() || !Array.isArray(rawFacts)) {
+          return false;
+        }
+
+        for (const rawFact of rawFacts) {
+          if (!isValidFact(rawFact)) return false;
+          hasObservation = true;
+        }
+      }
+    }
+  }
+
+  return hasObservation;
 }
 
 export class SecFactsService {
@@ -263,14 +375,12 @@ export class SecFactsService {
 
     const cutoffDate = getCutoffDate(historyYears);
     const rawFacts: unknown = data?.facts;
-    const isComplete = rawFacts !== null &&
-      typeof rawFacts === "object" &&
-      !Array.isArray(rawFacts);
+    const isComplete = isValidCompanyFactsPayload(rawFacts);
     const observations: SecFactObservation[] = [];
     const unavailableMetrics: string[] = [];
 
     const taxonomies = isComplete
-      ? rawFacts as NonNullable<SecCompanyFacts["facts"]>
+      ? rawFacts
       : {};
 
     for (const definition of METRIC_DEFINITIONS) {
@@ -406,6 +516,13 @@ export class SecFactsService {
       observations,
       unavailableMetrics,
       limitations: [
+        ...(
+          isComplete
+            ? []
+            : [
+              "SEC Company Facts payload is missing or structurally invalid; this import is non-authoritative and existing normalized selections are retained.",
+            ]
+        ),
         "Only standard us-gaap and ifrs-full taxonomy facts are collected.",
         "Company-specific custom XBRL concepts are not included.",
         "Reported decimal values are retained as exact canonical decimal strings.",
