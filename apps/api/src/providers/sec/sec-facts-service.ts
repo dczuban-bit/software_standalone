@@ -31,6 +31,8 @@ export interface SecFinancialDataResult {
   source: "SEC_EDGAR";
   retrievedAt: string;
   historyYears: number;
+  coverageStartDate: string;
+  isComplete: boolean;
   observations: SecFactObservation[];
   unavailableMetrics: string[];
   limitations: string[];
@@ -55,10 +57,10 @@ interface SecXbrlConcept {
 interface SecCompanyFacts {
   cik: number;
   entityName: string;
-  facts: Record<
+  facts?: Record<
     string,
     Record<string, SecXbrlConcept>
-  >;
+  > | null;
 }
 
 interface MetricDefinition {
@@ -260,10 +262,16 @@ export class SecFactsService {
       await this.client.getJson<SecCompanyFacts>(url);
 
     const cutoffDate = getCutoffDate(historyYears);
+    const rawFacts: unknown = data?.facts;
+    const isComplete = rawFacts !== null &&
+      typeof rawFacts === "object" &&
+      !Array.isArray(rawFacts);
     const observations: SecFactObservation[] = [];
     const unavailableMetrics: string[] = [];
 
-    const taxonomies = data.facts ?? {};
+    const taxonomies = isComplete
+      ? rawFacts as NonNullable<SecCompanyFacts["facts"]>
+      : {};
 
     for (const definition of METRIC_DEFINITIONS) {
       const candidates: Array<{
@@ -393,6 +401,8 @@ export class SecFactsService {
       source: "SEC_EDGAR",
       retrievedAt: new Date().toISOString(),
       historyYears,
+      coverageStartDate: cutoffDate,
+      isComplete,
       observations,
       unavailableMetrics,
       limitations: [

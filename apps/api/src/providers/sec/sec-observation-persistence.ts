@@ -19,6 +19,7 @@ export interface PersistSecObservationsResult {
   alreadyExisted: number;
   versionsInserted: number;
   versionsAlreadyExisted: number;
+  observationIds: string[];
 }
 
 function toDate(value: string | null): Date | null {
@@ -230,6 +231,7 @@ export async function persistSecObservations(
   let versionsInserted = 0;
   let versionsAlreadyExisted = 0;
   let issuerId = "";
+  const observationIds = new Set<string>();
 
   await prisma.$transaction(async (tx) => {
     issuerId = await resolveIssuer(
@@ -272,6 +274,7 @@ export async function persistSecObservations(
         observationId = created.id;
         inserted++;
       }
+      observationIds.add(observationId);
 
       const contentFingerprint = fingerprintVersion(data.version);
       const existingVersion =
@@ -317,5 +320,6 @@ export async function persistSecObservations(
     alreadyExisted,
     versionsInserted,
     versionsAlreadyExisted,
+    observationIds: [...observationIds],
   };
 }

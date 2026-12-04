@@ -129,8 +129,17 @@ export async function secImportRoutes(app: FastifyInstance) {
           instrument.id,
           financialData
         );
+        const { observationIds, ...persistenceSummary } = persistence;
         const normalization = await normalizeIssuerFinancials(
           persistence.issuerId,
+          {
+            provider: "SEC_EDGAR",
+            completeness: financialData.isComplete
+              ? "AUTHORITATIVE"
+              : "INCOMPLETE",
+            observationIds,
+            coverageStartDate: financialData.coverageStartDate,
+          },
         );
 
         return reply.code(200).send({
@@ -148,7 +157,7 @@ export async function secImportRoutes(app: FastifyInstance) {
             name: company.name,
           },
           historyYears,
-          persistence,
+          persistence: persistenceSummary,
           normalization,
           unavailableMetrics: financialData.unavailableMetrics,
           limitations: financialData.limitations,

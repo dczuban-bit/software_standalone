@@ -81,6 +81,8 @@ describe("SecFactsService", () => {
 
     expect(result.entityName).toBe("Apple Inc.");
     expect(result.source).toBe("SEC_EDGAR");
+    expect(result.isComplete).toBe(true);
+    expect(result.coverageStartDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     expect(result.observations).toHaveLength(3);
 
@@ -179,5 +181,23 @@ describe("SecFactsService", () => {
     expect(result.unavailableMetrics).toContain("totalDebt");
     expect(result.unavailableMetrics).toContain("ebitda");
     expect(result.unavailableMetrics).toContain("freeCashFlow");
+  });
+
+  it("marks a malformed facts payload incomplete", async () => {
+    const client: SecJsonClient = {
+      async getJson<T>() {
+        return {
+          cik: 320193,
+          entityName: "Apple Inc.",
+        } as T;
+      },
+    };
+
+    const result = await new SecFactsService(client).getFinancialData(
+      "0000320193",
+    );
+
+    expect(result.isComplete).toBe(false);
+    expect(result.observations).toHaveLength(0);
   });
 });

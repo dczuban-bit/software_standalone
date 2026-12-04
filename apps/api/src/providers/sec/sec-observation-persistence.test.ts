@@ -61,12 +61,17 @@ function makeObservation(
 function makeResult(
   observations: SecFactObservation[],
 ): SecFinancialDataResult {
+  const coverageStart = new Date();
+  coverageStart.setUTCFullYear(coverageStart.getUTCFullYear() - 5);
+
   return {
     cik: randomCik(),
     entityName: "Test Corporation",
     source: "SEC_EDGAR",
     retrievedAt: new Date().toISOString(),
     historyYears: 5,
+    coverageStartDate: coverageStart.toISOString().slice(0, 10),
+    isComplete: true,
     observations,
     unavailableMetrics: [],
     limitations: [],
@@ -94,6 +99,7 @@ describe("SEC observation persistence", () => {
     expect(result.alreadyExisted).toBe(0);
     expect(result.versionsInserted).toBe(1);
     expect(result.versionsAlreadyExisted).toBe(0);
+    expect(result.observationIds).toHaveLength(1);
 
     const count = await prisma.financialObservation.count({
       where: { instrumentId },
@@ -114,7 +120,7 @@ describe("SEC observation persistence", () => {
     const instrumentId = await createTestInstrument();
     const data = makeResult([makeObservation()]);
 
-    await persist(instrumentId, data);
+    const firstImport = await persist(instrumentId, data);
 
     const secondImport = await persist(instrumentId, data);
 
@@ -122,6 +128,9 @@ describe("SEC observation persistence", () => {
     expect(secondImport.alreadyExisted).toBe(1);
     expect(secondImport.versionsInserted).toBe(0);
     expect(secondImport.versionsAlreadyExisted).toBe(1);
+    expect(secondImport.observationIds).toEqual(
+      firstImport.observationIds,
+    );
 
     const count = await prisma.financialObservation.count({
       where: { instrumentId },

@@ -76,6 +76,293 @@ async function createSourceVersion(
 }
 
 describe("normalizeIssuerFinancials", () => {
+  async function createIssuerAndInstrument() {
+    const suffix = randomUUID();
+    const issuer = await prisma.issuer.create({
+      data: {
+        legalName: `Financial Reconciliation Test ${suffix}`,
+        identifiers: {
+          create: {
+            provider: "SEC_EDGAR",
+            identifierType: "CIK",
+            identifierValue: `${Math.floor(Math.random() * 9_000_000_000 + 1_000_000_000)}`,
+          },
+        },
+      },
+      select: { id: true },
+    });
+    const instrument = await prisma.instrument.create({
+      data: {
+        symbol: `FR_${suffix}`,
+        name: "Financial Reconciliation Test Instrument",
+        instrumentType: "STOCK",
+        exchange: "NASDAQ",
+        currency: "USD",
+        issuerId: issuer.id,
+      },
+      select: { id: true },
+    });
+
+    return { issuer, instrument, suffix };
+  }
+
+  it("does not withdraw a selection for incomplete input but withdraws an invalid fact authoritatively", async () => {
+    const { issuer, instrument, suffix } =
+      await createIssuerAndInstrument();
+    const source = await createSourceFact(
+      instrument.id,
+      issuer.id,
+      {
+        accessionNumber: `${suffix}-q1`,
+        valueDecimal: "100",
+        periodStart: "2025-01-01",
+        periodEnd: "2025-03-31",
+        fiscalPeriod: "Q1",
+        filedAt: "2025-05-01",
+      },
+    );
+
+    await normalizeIssuerFinancials(issuer.id);
+    await createSourceVersion(source.observationId, {
+      accessionNumber: `${suffix}-q1`,
+      valueDecimal: "100",
+      periodStart: "2025-01-01",
+      periodEnd: "2025-01-10",
+      fiscalPeriod: "Q1",
+      filedAt: "2025-05-01",
+      versionNumber: 2,
+      fingerprint: `invalid-${suffix}`,
+      retrievedAt: "2025-05-03T01:00:00.000Z",
+    });
+
+    const incompleteRun = await normalizeIssuerFinancials(issuer.id);
+    const metricBeforeAuthoritativeRun =
+      await prisma.normalizedFinancialMetric.findFirstOrThrow({
+        where: {
+          period: {
+            issuerId: issuer.id,
+            periodKey:
+              "DURATION:QUARTERLY:FY2025:Q1:2025-01-01:2025-03-31",
+          },
+          definition: { key: "revenue" },
+          dimensionsKey: "{}",
+        },
+      });
+
+    expect(incompleteRun.reconciliationStatus).toBe("SKIPPED_INCOMPLETE");
+    expect(metricBeforeAuthoritativeRun.currentRevisionId).not.toBeNull();
+
+    const authoritativeRun = await normalizeIssuerFinancials(issuer.id, {
+      provider: "SEC_EDGAR",
+      completeness: "AUTHORITATIVE",
+      observationIds: [source.observationId],
+      coverageStartDate: "2025-01-01",
+    });
+    const invalidatedMetric =
+      await prisma.normalizedFinancialMetric.findUniqueOrThrow({
+        where: { id: metricBeforeAuthoritativeRun.id },
+        include: { revisions: { include: { sources: true } } },
+      });
+
+    expect(authoritativeRun.reconciliationStatus).toBe("AUTHORITATIVE");
+    expect(authoritativeRun.selectionsWithdrawn).toBe(1);
+    expect(invalidatedMetric.currentRevisionId).toBeNull();
+    expect(invalidatedMetric.selectionStatus).toBe("WITHDRAWN_INVALID");
+    expect(invalidatedMetric.selectionReason).toContain("UNSUPPORTED_DURATION");
+    expect(invalidatedMetric.revisions).toHaveLength(1);
+    expect(invalidatedMetric.revisions[0].sources).toHaveLength(1);
+  });
+
+  it("withdraws a prior period selection when a complete snapshot reclassifies its source fact", async () => {
+    const { issuer, instrument, suffix } =
+      await createIssuerAndInstrument();
+    const original = await createSourceFact(
+      instrument.id,
+      issuer.id,
+      {
+        accessionNumber: `${suffix}-filing`,
+        valueDecimal: "100",
+        periodStart: "2025-01-01",
+        periodEnd: "2025-03-31",
+        fiscalPeriod: "Q1",
+        filedAt: "2025-05-01",
+      },
+    );
+    await normalizeIssuerFinancials(issuer.id);
+
+    const reclassified = await createSourceFact(
+      instrument.id,
+      issuer.id,
+      {
+        accessionNumber: `${suffix}-filing`,
+        valueDecimal: "125",
+        periodStart: "2025-04-01",
+        periodEnd: "2025-06-30",
+        fiscalPeriod: "Q2",
+        filedAt: "2025-05-01",
+      },
+    );
+
+    const result = await normalizeIssuerFinancials(issuer.id, {
+      provider: "SEC_EDGAR",
+      completeness: "AUTHORITATIVE",
+      observationIds: [reclassified.observationId],
+      coverageStartDate: "2025-01-01",
+    });
+    const previousMetric =
+      await prisma.normalizedFinancialMetric.findFirstOrThrow({
+        where: {
+          period: {
+            issuerId: issuer.id,
+            periodKey:
+              "DURATION:QUARTERLY:FY2025:Q1:2025-01-01:2025-03-31",
+          },
+          definition: { key: "revenue" },
+          dimensionsKey: "{}",
+        },
+      });
+    const currentMetric =
+      await prisma.normalizedFinancialMetric.findFirstOrThrow({
+        where: {
+          period: {
+            issuerId: issuer.id,
+            periodKey:
+              "DURATION:QUARTERLY:FY2025:Q2:2025-04-01:2025-06-30",
+          },
+          definition: { key: "revenue" },
+          dimensionsKey: "{}",
+        },
+      });
+
+    expect(result.selectionsWithdrawn).toBe(1);
+    expect(previousMetric.currentRevisionId).toBeNull();
+    expect(previousMetric.selectionStatus).toBe("WITHDRAWN_RECLASSIFIED");
+    expect(currentMetric.currentRevisionId).not.toBeNull();
+    expect(original.observationId).not.toBe(reclassified.observationId);
+  });
+
+  it("withdraws the old dimension identity when an authoritative mapping changes", async () => {
+    const { issuer, instrument, suffix } =
+      await createIssuerAndInstrument();
+    const source = await createSourceFact(
+      instrument.id,
+      issuer.id,
+      {
+        accessionNumber: `${suffix}-q1`,
+        valueDecimal: "100",
+        periodStart: "2025-01-01",
+        periodEnd: "2025-03-31",
+        fiscalPeriod: "Q1",
+        filedAt: "2025-05-01",
+      },
+    );
+    await normalizeIssuerFinancials(issuer.id);
+
+    const mapping = await prisma.financialMetricMapping.findUniqueOrThrow({
+      where: {
+        provider_sourceNamespace_sourceMetric_sourceUnit: {
+          provider: "SEC_EDGAR",
+          sourceNamespace: "us-gaap",
+          sourceMetric:
+            "RevenueFromContractWithCustomerExcludingAssessedTax",
+          sourceUnit: "*",
+        },
+      },
+    });
+
+    try {
+      await prisma.financialMetricMapping.update({
+        where: { id: mapping.id },
+        data: { dimensionsKey: '{"scope":"segment","segment":"cloud"}' },
+      });
+
+      const result = await normalizeIssuerFinancials(issuer.id, {
+        provider: "SEC_EDGAR",
+        completeness: "AUTHORITATIVE",
+        observationIds: [source.observationId],
+        coverageStartDate: "2025-01-01",
+      });
+      const previousMetric =
+        await prisma.normalizedFinancialMetric.findFirstOrThrow({
+          where: {
+            period: {
+              issuerId: issuer.id,
+              periodKey:
+                "DURATION:QUARTERLY:FY2025:Q1:2025-01-01:2025-03-31",
+            },
+            definition: { key: "revenue" },
+            dimensionsKey: "{}",
+          },
+        });
+      const remappedMetric =
+        await prisma.normalizedFinancialMetric.findFirstOrThrow({
+          where: {
+            period: {
+              issuerId: issuer.id,
+              periodKey:
+                "DURATION:QUARTERLY:FY2025:Q1:2025-01-01:2025-03-31",
+            },
+            definition: { key: "revenue" },
+            dimensionsKey: '{"scope":"segment","segment":"cloud"}',
+          },
+        });
+
+      expect(result.selectionsWithdrawn).toBe(1);
+      expect(previousMetric.currentRevisionId).toBeNull();
+      expect(previousMetric.selectionStatus).toBe(
+        "WITHDRAWN_RECLASSIFIED",
+      );
+      expect(remappedMetric.currentRevisionId).not.toBeNull();
+    } finally {
+      await prisma.financialMetricMapping.update({
+        where: { id: mapping.id },
+        data: { dimensionsKey: mapping.dimensionsKey },
+      });
+    }
+  });
+
+  it("withdraws a metric absent from a complete snapshot but preserves its revision", async () => {
+    const { issuer, instrument, suffix } =
+      await createIssuerAndInstrument();
+    await createSourceFact(instrument.id, issuer.id, {
+      accessionNumber: `${suffix}-q1`,
+      valueDecimal: "100",
+      periodStart: "2025-01-01",
+      periodEnd: "2025-03-31",
+      fiscalPeriod: "Q1",
+      filedAt: "2025-05-01",
+    });
+    await normalizeIssuerFinancials(issuer.id);
+
+    const metric = await prisma.normalizedFinancialMetric.findFirstOrThrow({
+      where: {
+        period: {
+          issuerId: issuer.id,
+          periodKey:
+            "DURATION:QUARTERLY:FY2025:Q1:2025-01-01:2025-03-31",
+        },
+        definition: { key: "revenue" },
+        dimensionsKey: "{}",
+      },
+      include: { revisions: true },
+    });
+    const result = await normalizeIssuerFinancials(issuer.id, {
+      provider: "SEC_EDGAR",
+      completeness: "AUTHORITATIVE",
+      observationIds: [],
+      coverageStartDate: "2025-01-01",
+    });
+    const withdrawn = await prisma.normalizedFinancialMetric.findUniqueOrThrow({
+      where: { id: metric.id },
+      include: { revisions: true },
+    });
+
+    expect(result.selectionsWithdrawn).toBe(1);
+    expect(withdrawn.currentRevisionId).toBeNull();
+    expect(withdrawn.selectionStatus).toBe("WITHDRAWN_UNAVAILABLE");
+    expect(withdrawn.revisions).toHaveLength(1);
+  });
+
   it("persists derived revisions, complete provenance, and stable selections idempotently", async () => {
     const suffix = randomUUID();
     const issuer = await prisma.issuer.create({

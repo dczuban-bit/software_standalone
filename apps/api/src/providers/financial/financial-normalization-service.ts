@@ -20,12 +20,28 @@ export interface NormalizeIssuerFinancialsResult {
   revisionsAlreadyExisted: number;
   selectionsChanged: number;
   selectionsUnchanged: number;
+  selectionsWithdrawn: number;
+  reconciliationStatus: "AUTHORITATIVE" | "SKIPPED_INCOMPLETE";
   issues: FinancialNormalizationIssue[];
+}
+
+export interface NormalizeIssuerFinancialsOptions {
+  provider: string;
+  completeness: "AUTHORITATIVE" | "INCOMPLETE";
+  observationIds: string[];
+  coverageStartDate: string;
 }
 
 function toDate(value: string | null): Date | null {
   if (!value) return null;
   return new Date(`${value}T00:00:00.000Z`);
+}
+
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value;
 }
 
 function identityKey(
@@ -41,6 +57,28 @@ function identityKey(
     candidate.period.periodKey,
     candidate.metricDefinitionId,
     candidate.dimensionsKey,
+  ]);
+}
+
+function observationLineageKey(observation: {
+  source: string;
+  taxonomy: string;
+  tag: string;
+  unit: string;
+  accessionNumber: string | null;
+  filedAt: Date | null;
+  filingForm: string | null;
+}): string | null {
+  if (!observation.accessionNumber) return null;
+
+  return JSON.stringify([
+    observation.source,
+    observation.taxonomy,
+    observation.tag,
+    observation.unit,
+    observation.accessionNumber,
+    observation.filedAt?.toISOString() ?? null,
+    observation.filingForm,
   ]);
 }
 
@@ -111,12 +149,32 @@ async function ensureIssuerExists(
 
 export async function normalizeIssuerFinancials(
   issuerId: string,
+  options?: NormalizeIssuerFinancialsOptions,
 ): Promise<NormalizeIssuerFinancialsResult> {
   const normalizedIssuerId = issuerId.trim();
 
   if (!normalizedIssuerId) {
     throw new Error("Issuer ID is required.");
   }
+
+  const isAuthoritative = options?.completeness === "AUTHORITATIVE";
+  const snapshotProvider = options?.provider ?? "";
+  const coverageStartDate = isAuthoritative
+    ? toDate(options?.coverageStartDate ?? null)
+    : null;
+
+  if (
+    isAuthoritative &&
+    (!snapshotProvider ||
+      !coverageStartDate ||
+      !isValidDate(options?.coverageStartDate ?? ""))
+  ) {
+    throw new Error(
+      "Authoritative normalization requires a valid coverage start date.",
+    );
+  }
+
+  const snapshotObservationIds = new Set(options?.observationIds ?? []);
 
   return prisma.$transaction(async (tx) => {
     await ensureIssuerExists(tx, normalizedIssuerId);
@@ -156,11 +214,50 @@ export async function normalizeIssuerFinancials(
       }),
     ]);
 
+    const previousSelections = isAuthoritative
+      ? await tx.normalizedFinancialMetric.findMany({
+        where: {
+          currentRevisionId: { not: null },
+          period: {
+            is: {
+              issuerId: normalizedIssuerId,
+              OR: [
+                { periodEnd: { gte: coverageStartDate! } },
+                { measurementDate: { gte: coverageStartDate! } },
+              ],
+            },
+          },
+        },
+        include: {
+          period: true,
+          definition: true,
+          currentRevision: {
+            include: {
+              sources: {
+                include: {
+                  observationVersion: {
+                    include: { observation: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+      : [];
+
     const issues: FinancialNormalizationIssue[] = [];
     const facts = [];
 
     for (const version of versions) {
       const observation = version.observation;
+      if (
+        isAuthoritative &&
+        !snapshotObservationIds.has(observation.id)
+      ) {
+        continue;
+      }
+
       const mapping = mappingForObservation(
         {
           taxonomy: observation.taxonomy,
@@ -334,6 +431,10 @@ export async function normalizeIssuerFinancials(
 
     let selectionsChanged = 0;
     let selectionsUnchanged = 0;
+    let selectionsWithdrawn = 0;
+    const evaluatedIdentities = new Set(
+      normalized.selections.map((selection) => selection.metricIdentity),
+    );
 
     for (const selection of normalized.selections) {
       const candidate = selection.candidate;
@@ -463,6 +564,160 @@ export async function normalizeIssuerFinancials(
       }
     }
 
+    if (isAuthoritative) {
+      const currentLineages = new Map<string, Set<string>>();
+
+      for (const version of versions) {
+        const observation = version.observation;
+        if (!snapshotObservationIds.has(observation.id)) continue;
+
+        const lineageKey = observationLineageKey({
+          source: version.source,
+          taxonomy: observation.taxonomy,
+          tag: observation.tag,
+          unit: version.unit,
+          accessionNumber: version.accessionNumber,
+          filedAt: version.filedAt,
+          filingForm: version.filingForm,
+        });
+        if (!lineageKey) continue;
+
+        const observationIds = currentLineages.get(lineageKey) ??
+          new Set<string>();
+        observationIds.add(observation.id);
+        currentLineages.set(lineageKey, observationIds);
+      }
+
+      for (const previous of previousSelections) {
+        const metricIdentity = identityKey({
+          issuerId: normalizedIssuerId,
+          metricDefinitionId: previous.metricDefinitionId,
+          dimensionsKey: previous.dimensionsKey,
+          period: { periodKey: previous.period.periodKey },
+        });
+        if (evaluatedIdentities.has(metricIdentity)) continue;
+
+        const sources = previous.currentRevision?.sources ?? [];
+        const providerSources = sources.filter(
+          (source) =>
+            source.observationVersion.source === snapshotProvider,
+        );
+        if (
+          providerSources.length === 0 ||
+          providerSources.length !== sources.length
+        ) {
+          continue;
+        }
+
+        const sourceObservationIds = [
+          ...new Set(providerSources.map(
+            (source) => source.observationVersion.observationId,
+          )),
+        ];
+        const sourceObservationIdSet = new Set(sourceObservationIds);
+        const replacementCandidates = normalized.candidates.filter(
+          (candidate) =>
+            identityKey(candidate) !== metricIdentity &&
+            candidate.sources.some((source) =>
+              sourceObservationIds.includes(source.observationId)
+            ),
+        );
+        const issuesForSources = issues.filter((item) =>
+          item.sourceObservationIds.some((observationId) =>
+            sourceObservationIdSet.has(observationId)
+          )
+        );
+
+        let selectionStatus: string;
+        let selectionReason: string;
+
+        if (replacementCandidates.length > 0) {
+          selectionStatus = "WITHDRAWN_RECLASSIFIED";
+          selectionReason =
+            "Source facts now map to another normalized metric identity.";
+        } else if (issuesForSources.length > 0) {
+          const issue = issuesForSources[0];
+          if (issue.code.startsWith("UNMAPPED_")) {
+            selectionStatus = "WITHDRAWN_UNMAPPED";
+          } else if (
+            issue.code.startsWith("INVALID_") ||
+            issue.code.startsWith("INCOMPATIBLE_") ||
+            issue.code.startsWith("UNSUPPORTED_") ||
+            issue.code.startsWith("NON_ADDITIVE_")
+          ) {
+            selectionStatus = "WITHDRAWN_INVALID";
+          } else {
+            selectionStatus = "WITHDRAWN_UNAVAILABLE";
+          }
+          selectionReason = `${selectionStatus}: ${issue.code} - ${issue.details}`;
+        } else {
+          const relatedObservationIds = new Set<string>();
+          let hasUnmatchedSource = false;
+
+          for (const source of providerSources) {
+            const observationVersion = source.observationVersion;
+            const observation = observationVersion.observation;
+            if (snapshotObservationIds.has(observation.id)) continue;
+
+            const lineageKey = observationLineageKey({
+              source: observationVersion.source,
+              taxonomy: observation.taxonomy,
+              tag: observation.tag,
+              unit: observationVersion.unit,
+              accessionNumber: observationVersion.accessionNumber,
+              filedAt: observationVersion.filedAt,
+              filingForm: observationVersion.filingForm,
+            });
+            const related = lineageKey
+              ? currentLineages.get(lineageKey)
+              : undefined;
+
+            if (!related || related.size === 0) {
+              hasUnmatchedSource = true;
+              continue;
+            }
+
+            for (const observationId of related) {
+              relatedObservationIds.add(observationId);
+            }
+          }
+
+          if (relatedObservationIds.size === 1 && !hasUnmatchedSource) {
+            selectionStatus = "WITHDRAWN_RECLASSIFIED";
+            selectionReason =
+              "The authoritative source snapshot replaced a source fact with one reporting a different period or context.";
+          } else if (relatedObservationIds.size > 1) {
+            selectionStatus = "WITHDRAWN_AMBIGUOUS";
+            selectionReason =
+              "The authoritative source snapshot contains multiple possible replacements; manual review is required.";
+          } else {
+            selectionStatus = "WITHDRAWN_UNAVAILABLE";
+            selectionReason =
+              "The source fact was not present in the authoritative snapshot for this coverage period.";
+          }
+        }
+
+        await tx.normalizedFinancialMetric.update({
+          where: { id: previous.id },
+          data: {
+            currentRevisionId: null,
+            selectionStatus,
+            selectionPolicyVersion: SELECTION_POLICY_VERSION,
+            selectionReason,
+            selectionUpdatedAt: new Date(),
+          },
+        });
+        selectionsWithdrawn++;
+        issues.push({
+          code: selectionStatus,
+          metricKey: previous.definition.key,
+          periodKey: previous.period.periodKey,
+          sourceObservationIds,
+          details: selectionReason,
+        });
+      }
+    }
+
     return {
       issuerId: normalizedIssuerId,
       sourceVersionsRead: versions.length,
@@ -491,6 +746,10 @@ export async function normalizeIssuerFinancials(
       revisionsAlreadyExisted,
       selectionsChanged,
       selectionsUnchanged,
+      selectionsWithdrawn,
+      reconciliationStatus: isAuthoritative
+        ? "AUTHORITATIVE"
+        : "SKIPPED_INCOMPLETE",
       issues,
     };
   });
