@@ -455,6 +455,123 @@ An independently verified reported Gross Profit subtotal does not require a deri
 
 Cost of Revenue source mappings, component aggregation, nature-of-expense allocation, sign normalization, derived Gross Profit, Gross Margin, reported-versus-derived selection, ranking, scoring and implementation remain deferred.
 
+### 1.8 Approved Operating Expenses semantic definition
+
+The following Operating Expenses semantics are approved for documentation purposes. They do not approve source concepts, mappings, component aggregation, sign normalization, derived calculations or implementation.
+
+- **`operatingExpenses`:** The issuer's complete reported consolidated operating-expense subtotal for the reporting period under its applicable accounting presentation.
+- The issuer must disclose a complete subtotal whose meaning and relationship to Cost of Revenue are established by its accounting presentation.
+- A label such as "Operating expenses" alone is insufficient. A tag or superficially similar subtotal does not qualify without verified economic meaning, scope and filing evidence.
+- It represents broader operating expenses outside direct Cost of Revenue.
+- It is not SG&A, R&D, sales and marketing, general and administrative expense, Cost of Revenue, operating income or net income.
+
+#### Reported-only status
+
+Operating Expenses is reported-only for the canonical metric.
+
+It must not be derived from:
+
+- SG&A
+- R&D
+- Sales and marketing
+- General and administrative expense
+- Cost of Revenue
+- Operating Income
+- Gross Profit
+- Stock-based compensation
+- Restructuring or impairment
+- Other partial operating-expense facts
+
+If no complete, compatible issuer-reported subtotal is available, Operating Expenses is unavailable. Missing or incomplete evidence must not be estimated or reconstructed.
+
+Component aggregation and nature-of-expense allocation are not approved.
+
+#### Adjusted and management-defined substitutes
+
+Adjusted operating expenses and management-defined or non-GAAP operating-expense subtotals do not qualify as canonical `operatingExpenses`, including subtotals that exclude stock-based compensation, restructuring, acquisition-related charges or other operating charges.
+
+They may remain separate future candidates with their own reconciliations and identities. They must not be substituted for the issuer's reported Operating Expenses metric.
+
+#### Unusual operating charges
+
+A complete reported Operating Expenses subtotal retains unusual, restructuring, impairment, acquisition-related and other operating charges when they are included in that issuer's reported subtotal.
+
+No exclusion or normalization is permitted under this metric definition. The canonical metric must not be converted into an adjusted earnings-style expense measure.
+
+#### Scope and presentation
+
+The initial metric is limited to:
+
+- Consolidated scope
+- Complete reporting period
+- Applicable accounting framework
+- Complete issuer-reported operating-expense presentation
+- Compatible relationship to Cost of Revenue
+- Verified currency/unit
+- Compatible discontinued-operation presentation
+
+Segment-only or parent-only expenses must not enter the consolidated metric.
+
+The issuer's function-versus-nature presentation basis must remain as source/interpretation metadata. It does not automatically create an approved canonical `dimensionsKey` value.
+
+Where expenses are presented by function, a complete issuer-disclosed operating-expense subtotal may be eligible under the issuer's presentation.
+
+Where expenses are presented by nature, operating-expense categories must not be independently combined. A complete issuer-disclosed subtotal or a separately approved reconciliation is required.
+
+#### Cost of Revenue boundary
+
+Operating Expenses must exclude direct Cost of Revenue.
+
+Cost of Revenue and Operating Expenses must not overlap or be recombined without an approved presentation and formula rule.
+
+Do not derive Operating Expenses from:
+
+`grossProfit - operatingIncome`
+
+Gross Profit and Operating Income may have compatible scope while still leaving operating-expense scope incomplete or non-additive.
+
+#### Period comparability
+
+Annual and quarterly facts may qualify, but their expense classification and subtotal definition must remain compatible.
+
+Actual reporting-period start/end dates, fiscal-year boundaries and duration control compatibility.
+
+Filing dates and accession information remain provenance and precedence evidence, not reporting-period boundaries.
+
+YTD Operating Expenses must not be substituted for standalone-quarter Operating Expenses. Changes in expense classification or reporting presentation must be disclosed and reviewed rather than silently treated as comparable history.
+
+#### Sign and currency
+
+Preserve exact raw values and signs. No blanket sign normalization or absolute-value transform is approved.
+
+Require verified reporting currency and monetary unit. No implicit FX conversion or incompatible-unit subtraction is approved.
+
+A future sign normalization would require a separately reviewed source concept, explicit transformation, version, source observations and raw-sign preservation.
+
+#### Discontinued and financial institutions
+
+Continuing-operation-only or discontinued-operation-only expense amounts are not substitutes for complete consolidated Operating Expenses unless presentation comparability is separately established.
+
+Do not assume conventional Operating Expenses for banks, insurers or other financial institutions. If filing evidence does not establish a complete comparable subtotal, Operating Expenses is unavailable.
+
+Do not manufacture a financial-institution operating-expense value for scoring, ranking or valuation consistency.
+
+#### Source evidence and deferrals
+
+Qualifying reported evidence must preserve:
+
+- Complete source subtotal and meaning
+- Filing accession/document/fact location
+- Consolidated scope
+- Reporting-period boundaries
+- Currency/unit and sign
+- Accounting framework
+- Presentation basis
+- Source observation and provenance
+- Any restatement or filing-precedence evidence
+
+Source mappings, component aggregation, nature-of-expense allocation, sign normalization, derivation, reported-versus-derived selection, Operating Income derivation, Gross Profit derivation, Gross Margin, scoring, ranking, valuation and implementation remain deferred.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -766,7 +883,7 @@ The table includes proposed catalog entries for future consideration. A row expl
 | `grossProfit` | **Approved semantic definition:** Consolidated gross-profit amount representing revenue less direct costs of revenue in the issuer's applicable accounting presentation, before broader operating expenses. It may use an eligible reported subtotal or separately approved compatible revenue/cost operands. Negative gross profit is valid; gross profit is unavailable when no defensible comparable concept exists. A reported subtotal may qualify outside primary statements based on verified meaning, scope, period and provenance. Cost of Revenue approval is not required for such independently verified reported evidence, but is required before derivation. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope` | R/D; yes / yes; Recommended | S |
 | `sellingGeneralAdministrative` | Selling, general and administrative expense; exclude other operating expenses unless source definition explicitly includes them. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Optional | S |
 | `researchAndDevelopment` | Research and development expense, not capitalized development assets. Retain the source's expense-versus-capitalized distinction. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Recommended | S |
-| `operatingExpenses` | A reported operating-expense subtotal only. Do not derive by summing a partial list of expense accounts. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, `classification` | R; yes / yes; Recommended | U |
+| `operatingExpenses` | **Approved semantic definition:** Complete reported consolidated operating-expense subtotal for the reporting period, outside direct Cost of Revenue and under the issuer's compatible accounting presentation. A label is insufficient; eligibility requires complete meaning and relationship to Cost of Revenue. Component aggregation, nature-of-expense allocation and Gross Profit-minus-Operating-Income reconstruction are not approved. Adjusted or management-defined substitutes are excluded. Unusual charges remain included when included in the complete reported subtotal. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`, source presentation metadata | R; yes / yes; Recommended | U |
 | `operatingIncome` | Reported operating profit/loss. A derived gross-profit-minus-operating-expenses value is permitted only with a complete, compatible expense scope. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R/D; yes / yes; Essential | S |
 | `depreciationAndAmortization` | Depreciation and amortization expense/add-back for the period. Do not assume cash-flow add-back, income-statement expense and segment disclosures are interchangeable without context. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Recommended | S |
 | `ebitda` | SPDE-defined EBITDA. Proposed calculation is operating income plus depreciation/amortization; accept a reported EBITDA only after its definition reconciles to this basis. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, segment if compatible | R/D; yes / yes; Recommended | C |

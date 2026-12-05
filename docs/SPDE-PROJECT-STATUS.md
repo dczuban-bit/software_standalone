@@ -1120,6 +1120,23 @@ Revenue Growth semantic review is approved for documentation purposes:
 
 This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
 
+Operating Expenses semantic review is approved for documentation purposes:
+
+- Canonical metric: complete reported consolidated Operating Expenses for the reporting period, outside direct Cost of Revenue.
+- Eligibility requires the issuer-disclosed subtotal's complete meaning and its relationship to Cost of Revenue. A label or superficially similar tag is insufficient.
+- Operating Expenses is reported-only. SG&A, R&D, stock-based compensation, restructuring, impairment or other partial facts must not be aggregated.
+- Nature-of-expense categories must not be independently allocated into Operating Expenses.
+- Gross Profit minus Operating Income is not an automatically approved reconstruction of Operating Expenses.
+- Adjusted or non-GAAP operating-expense subtotals are excluded from the canonical metric.
+- A complete reported subtotal retains unusual, restructuring, impairment, acquisition-related and other operating charges included in the issuer's presentation.
+- Presentation basis remains source/interpretation metadata, not an approved canonical dimension.
+- Annual and quarterly facts require compatible classification and presentation. Missing or incomplete subtotals remain unavailable.
+- Preserve source signs, currency/unit, reporting-period boundaries and provenance.
+- Banks, insurers and financial institutions remain conservative; no conventional operating-expense subtotal is manufactured.
+- Source mappings, derivation, sign normalization, Gross Margin, scoring, ranking and implementation remain deferred.
+
+This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
+
 Cost of Revenue semantic review is approved for documentation purposes:
 
 - Canonical definition: complete direct costs associated with recognized revenue in the issuer's evidenced consolidated accounting presentation.
