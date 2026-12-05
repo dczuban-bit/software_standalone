@@ -1052,17 +1052,17 @@ The approved filing accessions are evidence candidates, each set comprising Q1�
 | Microsoft | `0001193125-25-256321` | `0001193125-26-027207` | `0001193125-26-191507` | `0001193125-26-323660` |
 | Walmart | `0000104169-26-000102` | `0000104169-26-000154` | `0000104169-26-000174` | `0000104169-26-000055` |
 
-The accession, filing-type and date metadata was checked against SEC submissions. **Only Apple's annual filing contents have been inspected so far; the other 11 filings remain to be reviewed.**
+The accession, filing-type and date metadata was checked against SEC submissions. **At Stage 0 close, only Apple's annual filing contents had been inspected; Stage 1 results are recorded in section 25.9.**
 
 ### Verified Apple multiple-context evidence
 
 Apple's FY2026 Company Facts response contains `us-gaap:NetIncomeLoss` for 2025-09-28 through 2026-09-26: USD 132,175,000,000, accession `0000320193-26-000026`, form `10-K`. The corresponding Inline XBRL filing has matching concept, period, unit and value in contexts `c-1` and `c-33`. `c-1` is an un-dimensioned context used for the primary statement's net-income fact; `c-33` includes `StatementEquityComponentsAxis=RetainedEarningsMember` and is used in the retained-earnings roll-forward. This is a real accession-backed example of why concept/period/unit/value alone do not uniquely identify a context. It does not establish a general scope rule or prove that other Company Facts observations are consolidated.
 
-Source: [Apple 2026 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm) and [SEC Company Facts for Apple](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json). A reproducible local evidence fixture has not yet been created.
+Source: [Apple 2026 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm) and [SEC Company Facts for Apple](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json). At Stage 0 close, a local evidence fixture had not yet been created; see section 25.9.
 
-### Next authorized work: Stage 1 — Pilot Evidence Validation
+### Stage 1 authorization at Stage 0 close: Pilot Evidence Validation
 
-Stage 1 is authorized for evidence validation only:
+Stage 1 was authorized for evidence validation only:
 
 - Retrieve and inspect the remaining 11 approved filings.
 - Validate each candidate fact against actual filing concepts, definitions, units/currencies, period kinds and boundaries, scope and signs.
@@ -1071,3 +1071,13 @@ Stage 1 is authorized for evidence validation only:
 - Record unsupported, unavailable or ambiguous facts without forcing mappings or selecting a value.
 
 **Not authorized in this stage:** adding a parser dependency; implementing a filing-context resolver; changing the current ranked selection logic; enabling or changing production mappings; changing application code; or modifying schemas, migrations or databases. No database operation is authorized. Any implementation work requires a later approval gate after the evidence review.
+
+## 25.9 Stage 1 pilot evidence review
+
+The approved 12 accessions (Apple, Microsoft and Walmart Q1–Q3 and annual filings) have now been retrieved and reviewed for the current-report-period candidate facts. The evidence inventory and source-concept findings are in [Phase 1 Pilot Evidence Review](./phase1-pilot-evidence-review.md). The reproducible Apple Company Facts / Inline XBRL contexts and filing locations are in [the Apple FY2026 context fixture](./apple-fy2026-xbrl-context-fixture.json).
+
+The review found matching filing facts for the candidate observations, but exposed unresolved semantic conflicts: Walmart reports net sales and total revenues as different concepts and values; it also reports parent-attributable net income and total net income as different concepts and values. Existing mapping priority must not resolve these conflicts automatically. The source concepts, units and period kinds are documented in the review; reported capex values and statement presentation do not authorize an implicit sign transformation.
+
+Segment and geographic contexts are present, including two Apple facts with the same concept, period, unit and value in different dimensional contexts. No positively established parent-only financial-statement context or `/A` amendment/restatement example was found in the approved pilot. Parent-member dimensions in equity contexts are not parent-only evidence. Scope must remain unknown unless supported by filing-level evidence.
+
+The Stage 1 evidence review is delivered, but it does not approve production mappings or close the remaining semantic validation gates. The reviewed filing cohort does not demonstrate parent-only scope or amendment/restatement precedence. **No resolver, parser dependency, selection-logic change, mapping change, code, schema, migration, test or database operation is authorized.** The next step is review of the evidence and explicit approval of any remaining mapping decisions before implementation is considered.
