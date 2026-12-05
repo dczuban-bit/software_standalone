@@ -1120,6 +1120,26 @@ Revenue Growth semantic review is approved for documentation purposes:
 
 This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
 
+Net Income Growth semantic review is approved for documentation purposes:
+
+- Canonical formula: `(current consolidated net income including NCI / prior comparable consolidated net income including NCI) - 1`.
+- Positive-prior/positive-current is calculated normally.
+- Positive-prior/zero-current is exactly `-100%` with `ZERO_CURRENT_NET_INCOME`.
+- Positive-prior/negative-current calculates the mathematical growth result and flags `PROFIT_TO_LOSS_TRANSITION`.
+- Negative-prior/positive-current has unavailable percentage growth and flags `LOSS_TO_PROFIT_TRANSITION`.
+- Negative-prior/negative-current has unavailable percentage growth and flags `CONTINUING_NET_LOSS`.
+- Negative-prior/zero-current has unavailable percentage growth and flags `LOSS_TO_ZERO_TRANSITION`.
+- Zero-prior net income has unavailable percentage growth and flags `ZERO_PRIOR_NET_INCOME`.
+- Both operands must be complete consolidated net income/loss including noncontrolling interests. Continuing-operation-only and discontinued-operation-only income are not substitutes.
+- A discontinued-operation presentation change does not automatically invalidate growth when complete consolidated scope remains demonstrably equivalent. Unresolved scope or comparability makes growth unavailable.
+- Annual YoY is primary, quarterly YoY is secondary and quarterly QoQ is supplementary. Actual period boundaries and equivalent fiscal-window compatibility must be preserved.
+- Diagnostic conditions are semantically approved, but canonical diagnostic identifiers and storage representation remain unresolved.
+- Absolute net-income change is explicitly deferred and is not part of `netIncomeGrowth`.
+- The metric requires both operand period IDs and both operand revision IDs, comparison basis, growth interpretation, formula identity/version and canonical dimensions.
+- The physical two-period derived identity and schema/implementation design remain unresolved.
+
+This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
+
 The CapEx semantic review is approved for documentation purposes:
 
 - Canonical CapEx is gross consolidated cash expenditure on PP&E.

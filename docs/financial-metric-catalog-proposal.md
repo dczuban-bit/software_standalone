@@ -202,6 +202,83 @@ Annual YoY, quarterly YoY and quarterly QoQ; as-reported-period growth and perio
 
 The existing normalized metric identity uses one `financialPeriodId`; the physical representation of this two-period requirement is unresolved. A schema or implementation design is not approved or proposed by this semantic review.
 
+### 1.5 Approved Net Income Growth semantic definition
+
+The following Net Income Growth semantics are approved for documentation purposes. They do not approve source concepts, mappings, ranking, calculation implementation or a schema change.
+
+- **`netIncomeGrowth`:** A dimensionless SPDE-derived ratio from two compatible consolidated net-income operand revisions:
+  `(currentNetIncome / priorComparableNetIncome) - 1`.
+- Both operands must be consolidated net income/loss including noncontrolling interests. Parent-attributable net income, continuing-operation-only income and discontinued-operation-only income are not substitutes.
+- Reuse `as-reported-period growth` and `period-adjusted comparable growth` as distinct interpretations.
+- Annual YoY is primary, quarterly YoY is secondary and quarterly QoQ is supplementary. Stub periods are excluded initially.
+- Actual period start/end dates must be retained. Compatibility means equivalent fiscal reporting windows, not identical calendar dates.
+- YTD net income is not standalone-quarter net income.
+
+#### Transition and denominator rules
+
+| Prior net income | Current net income | Growth treatment | Diagnostic |
+|---|---|---|---|
+| Greater than zero | Greater than zero | Calculate normally | None |
+| Greater than zero | Equal to zero | Calculate exactly `-100%` | `ZERO_CURRENT_NET_INCOME` |
+| Greater than zero | Less than zero | Calculate the mathematical result | `PROFIT_TO_LOSS_TRANSITION` |
+| Equal to zero | Any value | Unavailable | `ZERO_PRIOR_NET_INCOME` |
+| Less than zero | Greater than zero | Unavailable | `LOSS_TO_PROFIT_TRANSITION` |
+| Less than zero | Less than zero | Unavailable | `CONTINUING_NET_LOSS` |
+| Less than zero | Equal to zero | Unavailable | `LOSS_TO_ZERO_TRANSITION` |
+
+A positive prior base with negative current net income can produce a mathematical value below `-100%`; preserve it and record `PROFIT_TO_LOSS_TRANSITION`. Do not apply absolute values or sign transformations.
+
+Negative prior bases do not provide a meaningful ordinary percentage denominator. Preserve the operand values and periods but leave growth unavailable.
+
+#### Consolidated scope and discontinued operations
+
+- Both operands must include noncontrolling interests as complete consolidated net income.
+- Continuing-operation-only and discontinued-operation-only observations are not substitutes.
+- A discontinued-operation presentation change does not automatically invalidate growth when both operands remain demonstrably complete, comparable consolidated net income.
+- If complete consolidated scope or presentation comparability cannot be established, growth is unavailable under `NET_INCOME_OPERATION_SCOPE_CONFLICT`.
+
+#### Framework, currency and provenance
+
+- Accounting-framework changes require demonstrable comparability or make growth unavailable.
+- Currency, units, issuer, scope, source-concept semantics and attribution must be compatible.
+- FX conversion remains deferred.
+- Restatements and source conflicts follow the approved Stage 0 precedence policies.
+- Source concepts remain candidates until separately approved through the source-mapping process.
+
+#### Diagnostics and deferred metric
+
+The following diagnostic conditions are semantically approved:
+
+- `ZERO_CURRENT_NET_INCOME`
+- `ZERO_PRIOR_NET_INCOME`
+- `PROFIT_TO_LOSS_TRANSITION`
+- `LOSS_TO_PROFIT_TRANSITION`
+- `CONTINUING_NET_LOSS`
+- `LOSS_TO_ZERO_TRANSITION`
+- `NET_INCOME_SCOPE_CONFLICT`
+- `NET_INCOME_ATTRIBUTION_CONFLICT`
+- `NET_INCOME_OPERATION_SCOPE_CONFLICT`
+- `NET_INCOME_FRAMEWORK_INCOMPARABLE`
+- `NET_INCOME_RESTATEMENT_UNRESOLVED`
+- `NET_INCOME_FISCAL_PERIOD_INCOMPATIBLE`
+
+Canonical diagnostic identifiers and storage representation remain unresolved.
+
+Absolute net-income change is a separate deferred metric and is not part of `netIncomeGrowth`.
+
+#### Two-period derived identity
+
+Net Income Growth requires the same unambiguous two-period derived identity requirement as Revenue Growth:
+
+- Both operand period IDs and actual period keys
+- Both operand normalized revision IDs
+- Comparison basis
+- Growth interpretation
+- Formula identifier and version
+- Canonical dimensions and issuer context
+
+The existing normalized identity uses one `financialPeriodId`. The physical representation is unresolved and no schema or implementation design is approved.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -565,7 +642,7 @@ Every row below describes a derived candidate (`D`). `grossProfit`, `operatingIn
 | Stable key | Display name and definition | Value kind / period / dimensions | Formula and required source metrics | History / priority | SEC availability |
 |---|---|---|---|---|---|
 | `revenueGrowth` | **Approved semantic definition:** SPDE-derived, dimensionless growth from current consolidated revenue and comparable prior consolidated revenue: `(current revenue / prior revenue) - 1`. Distinguish `as-reported-period growth` from `period-adjusted comparable growth`. Annual YoY is primary, quarterly YoY is secondary, and quarterly QoQ is supplementary. Preserve exact periods and operand revisions. | RATIO / DURATION; `comparison=year_over_year|quarter_over_quarter`, `growth_interpretation=as-reported-period|period-adjusted-comparable`, `scope=consolidated` | `(current revenue / prior revenue) - 1`; prior/base zero or negative means unavailable; negative current revenue is valid for a positive base with `NEGATIVE_CURRENT_REVENUE`. Source mappings and implementation remain unapproved. | Annual and quarterly; Essential | C |
-| `netIncomeGrowth` | Growth in comparable profit after tax; negative/zero base needs an explicit interpretation rather than a misleading percentage. | RATIO / DURATION; comparison and attribution dimensions | `(current netIncome / prior comparable netIncome) - 1`; same attribution and discontinued-operation basis. | Annual and quarterly; Recommended | C |
+| `netIncomeGrowth` | **Approved semantic definition:** SPDE-derived, dimensionless growth from current consolidated net income including noncontrolling interests and prior comparable consolidated net income: `(current netIncome / prior netIncome) - 1`. Preserve positive, zero and negative transition rules; maintain complete consolidated scope across discontinued-operation presentation changes. | RATIO / DURATION; `comparison=year_over_year|quarter_over_quarter`, `growth_interpretation=as-reported-period|period-adjusted-comparable`, `scope=consolidated`, `attribution=consolidated` | Positive prior, positive/zero/negative current follows the approved transition table. Zero or negative prior makes growth unavailable except that positive-prior/zero-current is `-100%`. Positive-prior/negative-current calculates mathematically and flags profit-to-loss. Source mappings and implementation remain unapproved. | Annual and quarterly; Recommended | C |
 | `dilutedEpsGrowth` | Growth in diluted EPS across comparable periods. | RATIO / DURATION; `basis=diluted`, comparison | `(current diluted EPS / prior comparable diluted EPS) - 1`; do not calculate across zero or sign-changing bases as an ordinary growth rate. | Annual and quarterly; Recommended | C |
 | `grossProfit` | Gross profit when no compatible reported subtotal exists and complete components are available. | CURRENCY_AMOUNT / DURATION; scope/segment | `revenue - costOfRevenue`; same period, currency, scope and classification. | Annual and quarterly; Recommended | C |
 | `grossMargin` | Gross profit as a proportion of revenue. | RATIO / DURATION; scope/segment must match | `grossProfit / revenue`; requires reported or approved compatible gross profit and nonzero revenue. | Annual and quarterly; Recommended | C |
