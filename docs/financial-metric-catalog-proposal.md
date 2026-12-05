@@ -93,6 +93,61 @@ For example, `Q2 = YTD(6M) - YTD(3M)` is compatible only under those conditions.
 
 Where only cumulative YTD reporting is available, preserve the cumulative fact and use `OCF_CUMULATIVE_ONLY` to indicate that a standalone-quarter value is unavailable. This diagnostic does not make the cumulative YTD observation invalid.
 
+### 1.3 Approved capital-expenditure semantic definition
+
+The following definition is approved at the semantic level. It does not approve a source concept mapping or any implementation behavior.
+
+- **`capitalExpenditure`:** Gross consolidated cash expenditure for property, plant and equipment during the reporting period.
+- The metric is limited to PP&E cash purchases or expenditures.
+- It is not net investment, total capital investment, total investing cash flow, the change in PP&E on the balance sheet or business-combination consideration.
+- It includes an identifiable PP&E cash purchase when the filing explicitly identifies it as PP&E expenditure.
+- It excludes a bundled asset acquisition unless filing evidence reliably establishes the PP&E portion.
+- It excludes business combinations regardless of whether PP&E is acquired.
+- It excludes intangibles, goodwill, acquired software and internally developed software.
+- It excludes noncash PP&E additions, including noncash lease additions and PP&E received through other noncash transactions.
+- Lease payments are not automatically CapEx.
+- PP&E disposal proceeds are not deducted from gross CapEx.
+
+#### Candidate source concepts
+
+| Candidate concept | Framework and mapping state |
+|---|---|
+| `us-gaap:PaymentsToAcquirePropertyPlantAndEquipment` | Retained as the candidate US-GAAP source concept. No production mapping is approved. |
+| IFRS PP&E acquisition concepts | Unresolved candidates; no exact IFRS concept or mapping is proposed. |
+
+A candidate remains eligible only if filing evidence establishes consolidated PP&E cash spending, compatible duration boundaries, verified currency/unit and the required scope. Do not infer a PP&E amount from balance-sheet changes, investing cash flow or bundle purchase consideration.
+
+#### Asset-acquisition boundaries
+
+- **Identifiable PP&E cash purchase:** Include the cash amount when the filing explicitly identifies it as PP&E expenditure.
+- **Bundled asset acquisition:** Exclude it unless filing evidence reliably identifies the PP&E cash portion.
+- **Business combination:** Exclude it because canonical CapEx is not acquisition consideration or goodwill and PP&E acquired through a business combination.
+- Do not estimate excluded portions using PP&E balance changes or any other indirect allocation.
+
+#### Reported origin and sign normalization
+
+Preserve the exact raw source observation, including its original sign.
+
+A reviewed sign transformation may normalize an eligible reported source fact to a positive spending magnitude. The normalized result remains `valueOrigin=REPORTED`, not `DERIVED`, because it is sign normalization of the same reported source fact and not a calculation from another metric.
+
+Record:
+
+- The raw observation and original sign.
+- The transformation identifier and version.
+- The transformation method and parameters.
+- The source fingerprint and provenance.
+- The source observation links.
+
+Do not use `abs()`, infer sign from parentheses or filing typography, or apply a sign transform without source-concept and filing validation.
+
+#### Period and currency behavior
+
+CapEx is a duration metric. Preserve annual and standalone-quarter facts separately. Cumulative YTD facts indicate unavailable standalone-quarter values unless compatible derivation is separately supported. Derivation requires exact decimal arithmetic and compatibility of issuer, consolidated scope, source concept, currency/unit, fiscal boundaries and dimensions.
+
+Require verified monetary units and reporting currency from filing evidence. No implicit FX conversion or incompatible-unit subtraction is permitted.
+
+Capital expenditure and operating cash flow remain separate metrics. FCF is deferred; no relationship or FCF calculation is approved.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -417,7 +472,7 @@ The table includes proposed catalog entries for future consideration. A row expl
 | `eps` | Earnings/loss per share with independent basic and diluted facts. Use `basis=basic` or `basis=diluted`; preserve scope, attribution and share class where applicable. | CURRENCY_PER_SHARE / currency_per_share | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Essential | S |
 | `weightedAverageShares` | Period-weighted share count used for EPS; separate basic and diluted counts with `basis` and share class. Do not substitute period-end shares outstanding. | SHARE_COUNT / shares | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Recommended | S |
 | `operatingCashFlow` | **Approved semantic definition:** Net cash provided by or used in operating activities for the reporting period, on the issuer's complete consolidated basis. Includes discontinued-operation amounts when they are included in the complete reported total; continuing/discontinued-only components remain separate and are not substitutes. Preserve the reported sign and applicable currency/unit exactly. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`; actual filing period boundaries | R; yes / yes; Essential | G |
-| `capitalExpenditure` | Cash paid for property, plant and equipment under the reviewed SPDE capex definition; not all investing cash outflows. A canonical spend-magnitude value is positive only after an explicit, reviewed sign transformation; the raw reported value/sign remains unchanged. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, asset class if supported | R; yes / yes; Essential | S |
+| `capitalExpenditure` | **Approved semantic definition:** Gross consolidated cash expenditure for property, plant and equipment during the reporting period. It is not investing cash flow, a PP&E balance change, a business acquisition, intangible investment or net fixed-asset investment. Include only identifiable PP&E cash purchases; exclude bundled asset acquisition portions not reliably established, business combinations, intangibles, goodwill, noncash additions and lease additions. Preserve the raw sign and source origin; an explicitly reviewed sign normalization may produce a positive spending magnitude while retaining `valueOrigin=REPORTED`. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`; actual filing period boundaries | R; yes / yes; Essential | S |
 | `investingCashFlow` | Net cash from investing activities; not a proxy for capex because acquisitions, investments and asset disposals may dominate. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Optional | G |
 | `financingCashFlow` | Net cash from financing activities, distinct from its components such as borrowing, repayment, dividends and repurchases. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Optional | G |
 | `dividendsPaid` | Cash dividends paid during the period. Use `class=common`/`preferred` when known; do not add overlapping generic and class-specific observations. | CURRENCY_AMOUNT / currency_amount | DURATION; `class`, `scope` | R; yes / yes; Recommended | S |

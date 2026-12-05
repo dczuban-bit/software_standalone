@@ -1101,3 +1101,15 @@ The OCF semantic review is approved for documentation purposes:
 - Preserve the reported OCF sign; no OCF sign transformation is authorized.
 
 This approval does not authorize mappings, ranking changes, parsers/resolvers, schema changes, database changes or implementation.
+
+The CapEx semantic review is approved for documentation purposes:
+
+- Canonical CapEx is gross consolidated cash expenditure on PP&E.
+- Include identifiable PP&E cash purchases.
+- Exclude bundled asset acquisition amounts unless filing evidence reliably establishes the PP&E portion.
+- Exclude business combinations, intangibles, goodwill, acquired/internally developed software, noncash PP&E additions, lease payments as an assumed equivalent and PP&E disposal proceeds.
+- `us-gaap:PaymentsToAcquirePropertyPlantAndEquipment` remains a candidate, not an approved production mapping. No IFRS CapEx mapping is proposed.
+- Preserve raw source values and signs. A reviewed sign normalization may produce a positive spending magnitude; the normalized result remains `valueOrigin=REPORTED`, not `DERIVED`, with transformation metadata and source provenance.
+- CapEx is duration-based. FCF and cross-metric relationships remain deferred.
+
+This approval does not authorize mappings, ranking changes, parsers/resolvers, schema changes, database changes or implementation.
