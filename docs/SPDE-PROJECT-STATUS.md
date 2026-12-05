@@ -1120,6 +1120,22 @@ Revenue Growth semantic review is approved for documentation purposes:
 
 This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
 
+Cost of Revenue semantic review is approved for documentation purposes:
+
+- Canonical definition: complete direct costs associated with recognized revenue in the issuer's evidenced consolidated accounting presentation.
+- The issuer's accounting presentation controls eligibility. Economic intuition and expense labels are insufficient.
+- Function-of-expense and nature-of-expense presentations are distinguished. Nature-of-expense facts must not be independently allocated into Cost of Revenue. No allocation or reconciliation is approved now.
+- Depreciation, amortization, distribution, fulfillment, stock-based compensation, restructuring and impairment may qualify only when filing evidence establishes inclusion in the issuer's complete direct-cost presentation.
+- A complete issuer-disclosed subtotal may qualify outside primary statements when meaning, scope, period, currency/unit and provenance are established. The subtotal is reported evidence, not automatically derived evidence.
+- Consolidated completeness forbids double-counting consolidated and segment amounts and forbids uneliminated intersegment amounts as consolidated costs.
+- Banks, insurers and other financial institutions receive conservative treatment. Interest expense, loan losses, claims and benefits must not be forced into conventional Cost of Revenue.
+- Preserve raw source values and signs. A future sign normalization may produce a positive expense magnitude only through explicit, reviewed and versioned provenance.
+- Actual reporting-period start/end dates, fiscal-year boundaries and duration control period compatibility. Filing dates and accession records are provenance, not reporting-period boundaries.
+- YTD facts remain YTD and are not standalone quarters. Discontinued-operation presentation must remain compatible with the corresponding Revenue operand.
+- US-GAAP/IFRS mappings, component aggregation, allocation, sign normalization, Gross Profit derivation, Gross Margin, reported-versus-derived selection, ranking, scoring and implementation remain deferred.
+
+This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
+
 Gross Profit semantic review is approved for documentation purposes:
 
 - Canonical definition: consolidated gross profit is revenue less direct costs of revenue in the issuer's applicable accounting presentation, before broader operating expenses.

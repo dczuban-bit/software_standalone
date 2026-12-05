@@ -351,6 +351,110 @@ Preserve source currency, unit and sign. Do not mix currencies or units, perform
 
 Source mappings, Cost of Revenue semantics, derived calculations, reported-versus-derived selection, Gross Margin, scoring, ranking and implementation remain deferred.
 
+### 1.7 Approved Cost of Revenue semantic definition
+
+The following Cost of Revenue semantics are approved for documentation purposes. They do not approve source concepts, mappings, component aggregation, sign normalization, Gross Profit derivation, Gross Margin or implementation.
+
+- **`costOfRevenue`:** The issuer's complete direct costs associated with the recognized revenue included in its applicable consolidated accounting presentation for the reporting period.
+- The issuer's evidenced accounting presentation controls eligibility. Economic intuition or expense labels alone are insufficient.
+- Cost of Revenue is duration-based and must represent complete, compatible consolidated direct costs, not segment sums or uneliminated intersegment amounts.
+- A complete issuer-disclosed direct-cost subtotal may qualify outside primary statements when filing evidence establishes complete meaning, consolidated scope, period, currency/unit and provenance.
+
+#### Function versus nature of expense
+
+Where expenses are presented by function, direct-cost categories may include issuer-presented cost of sales, cost of goods, cost of services or other complete direct-cost functions. This remains subject to filing evidence and is not established by a tag name or label.
+
+Where expenses are presented by nature, expenses may be identified by materials, employee benefits, depreciation, hosting or other nature categories. Do not independently allocate those categories into Cost of Revenue without a complete issuer-disclosed direct-cost subtotal or a separately approved reconciliation.
+
+No nature-of-expense allocation or reconciliation is approved now.
+
+#### Presentation-based inclusion
+
+The issuer's presentation determines whether an amount is included.
+
+Depreciation, amortization, distribution, fulfillment, stock-based compensation, restructuring and impairment amounts may qualify only when reliable filing evidence establishes inclusion in the issuer's complete direct-cost presentation.
+
+Expenses presented separately from Cost of Revenue must not automatically be included merely because they appear economically related to revenue.
+
+The following remain excluded unless filing evidence establishes inclusion:
+
+- SG&A
+- R&D
+- General corporate overhead
+- Broad sales and marketing expense
+- Interest
+- Taxes
+- Restructuring or impairment not presented as direct cost
+- Discontinued-operation-only or continuing-operation-only components that cannot be reconciled to the compatible complete consolidated scope
+
+#### Reported evidence and completeness
+
+A reported Cost of Revenue subtotal may qualify when filing evidence establishes:
+
+- Complete meaning
+- Consolidated scope
+- Reporting period
+- Currency and unit
+- Source filing, accession and document/fact location
+- Context and applicable dimensions
+- Accounting framework
+- Presentation basis
+- Sign and scale
+- Source observation and provenance
+
+A tag or label alone is insufficient. Source location alone does not determine eligibility.
+
+A complete issuer-disclosed subtotal is reported evidence, not automatically a derived Cost of Revenue amount. Any transformation or aggregation of a subtotal or component fact requires separate approval.
+
+Consolidated completeness requires:
+
+- No double-counting of consolidated and segment amounts
+- No inclusion of uneliminated intersegment amounts as consolidated cost
+- No independent summation of partial or overlapping direct-cost facts
+- No reconstructed allocation of nature-of-expense categories
+- Compatible revenue/cost scope and presentation
+- Compatible continuing/discontinued-operation scope
+- Compatible framework and period
+- Verified currency/unit and sign
+
+#### Period compatibility
+
+Actual reporting-period start and end dates, fiscal-year boundaries and period duration control period compatibility.
+
+Filing dates and accession information are retained as provenance and may help establish filing or restatement precedence, but must not substitute for reporting-period boundaries.
+
+Preserve annual, standalone-quarter and cumulative YTD facts separately. YTD Cost of Revenue must not be substituted for standalone-quarter Cost of Revenue. Standalone-quarter derivation requires separately approved period rules and compatible issuer, scope, framework, source concept, currency/unit and dimensions.
+
+#### Signs and provenance
+
+Preserve exact raw source values and signs.
+
+A future reviewed sign normalization may produce a positive expense magnitude only through explicit, versioned transformation provenance. It must retain the raw value/sign, transformation identifier and version, method and parameters, source fingerprint and source observation links.
+
+No blanket negate, absolute value, sign-inference or typography-based transformation is approved. No source sign may be silently changed.
+
+#### Industry scope
+
+Cost of Revenue must not be manufactured for banks, insurers or other financial institutions.
+
+Do not force interest expense, loan losses, claims or benefits into conventional Cost of Revenue. It remains unavailable unless reliable issuer-specific filing evidence establishes a complete and defensible direct-cost presentation compatible with the issuer's revenue.
+
+#### Discontinued operations and report/derived boundaries
+
+Cost of Revenue must use presentation scope compatible with the corresponding Revenue operand.
+
+Complete consolidated Cost of Revenue is the normal basis where comparable complete consolidated values are available. Continuing-operation-only or discontinued-operation-only costs are not substitutes unless separately defined and reconciled.
+
+Reported and derived Cost of Revenue revisions must remain distinct. A derived amount requires separately approved definitions, eligible direct-cost concepts or complete disclosed evidence, sign rules, scope, periods, currency/unit, exact decimal arithmetic and complete operand provenance.
+
+#### Gross Profit interaction
+
+Derived Gross Profit may use Cost of Revenue only after Cost of Revenue semantics, Revenue compatibility, source eligibility or complete issuer-disclosed evidence, period/scope/framework compatibility and exact derivation rules are approved.
+
+An independently verified reported Gross Profit subtotal does not require a derived Cost of Revenue amount.
+
+Cost of Revenue source mappings, component aggregation, nature-of-expense allocation, sign normalization, derived Gross Profit, Gross Margin, reported-versus-derived selection, ranking, scoring and implementation remain deferred.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -658,7 +762,7 @@ The table includes proposed catalog entries for future consideration. A row expl
 | Stable key | Display name and definition | Value kind / semantic unit | Period; applicable dimensions | Origin; annual / quarterly history; priority | SEC expectation |
 |---|---|---|---|---|---|
 | `revenue` | **Approved semantic definition:** The issuer's reported consolidated top-line revenue for the reporting period, as defined by its applicable accounting framework and business model, excluding amounts separately presented that are not classified as revenue. Preserve net sales and total revenues as distinct concepts where reported. This does not exclude ordinary bank or insurer revenue. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Essential | G |
-| `costOfRevenue` | Direct costs associated with revenue; company presentation can say cost of sales/services and may classify costs by nature or function. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment`, `classification` | R; yes / yes; Recommended | S |
+| `costOfRevenue` | **Approved semantic definition:** Complete direct costs associated with recognized revenue in the issuer's evidenced consolidated accounting presentation. Function-based and nature-based presentations are distinguished. Nature-of-expense categories must not be independently allocated without complete issuer evidence or a separately approved reconciliation. A complete issuer-disclosed subtotal may qualify outside primary statements if meaning, scope, period, currency/unit and provenance are established. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`, presentation basis | R; yes / yes; Recommended | S |
 | `grossProfit` | **Approved semantic definition:** Consolidated gross-profit amount representing revenue less direct costs of revenue in the issuer's applicable accounting presentation, before broader operating expenses. It may use an eligible reported subtotal or separately approved compatible revenue/cost operands. Negative gross profit is valid; gross profit is unavailable when no defensible comparable concept exists. A reported subtotal may qualify outside primary statements based on verified meaning, scope, period and provenance. Cost of Revenue approval is not required for such independently verified reported evidence, but is required before derivation. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope` | R/D; yes / yes; Recommended | S |
 | `sellingGeneralAdministrative` | Selling, general and administrative expense; exclude other operating expenses unless source definition explicitly includes them. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Optional | S |
 | `researchAndDevelopment` | Research and development expense, not capitalized development assets. Retain the source's expense-versus-capitalized distinction. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Recommended | S |
