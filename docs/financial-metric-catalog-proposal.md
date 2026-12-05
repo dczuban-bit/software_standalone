@@ -21,6 +21,32 @@ The catalog below is intentionally broader than SEC Company Facts. Its availabil
 
 The approved direction also fixes the `operatingCashFlowToNetIncome` and `dilutedShareCountPremium` keys, the separate `dilutedShareCountGrowth` proxy, working-capital and FCF formulas, borrowing-only debt, net-debt cash treatment, scope vocabulary, sign/provenance rules, standard versus adjusted EBITDA, and the separation of market/valuation/forecast data. Remaining decisions and implementation research are classified in [financial-metric-catalog-decisions.md](./financial-metric-catalog-decisions.md); no SEC mapping is approved merely by its appearance in this proposal.
 
+### 1.1 Approved revenue and net-income semantic definitions
+
+The following definitions are approved at the semantic level. They do not approve a source concept mapping or add implementation behavior.
+
+- **`revenue`:** "The issuer's reported consolidated top-line revenue for the reporting period, as defined by its applicable accounting framework and business model, excluding amounts separately presented that are not classified as revenue."
+  - Preserve bank and insurer ordinary revenue that is recognized under their applicable reporting models.
+  - Preserve distinct reported concepts such as net sales and total revenues instead of treating them as interchangeable.
+  - `netSales` remains a candidate metric only. It is not a stable production catalog key and must not be enabled or implemented in this change.
+- **`netIncome`:** Consolidated net income/loss including noncontrolling interests.
+- **`netIncomeAttributableToParent`:** Net income/loss attributable to the parent.
+
+The taxonomy concepts below remain candidate source concepts, not approved mappings:
+
+| Candidate concept | Potential meaning and required evidence |
+|---|---|
+| `RevenueFromContractWithCustomerExcludingAssessedTax` | Candidate revenue concept; eligible only after filing presentation establishes the applicable consolidated top-line measure. |
+| `Revenues` | Candidate broad revenue concept; eligible only after filing evidence and reconciliation establish the intended measure. |
+| `SalesRevenueNet`, `SalesRevenueGoodsNet` | Candidate net-sales or goods-revenue concepts; do not assume equivalence with `Revenues` or with each other. |
+| `ifrs-full:Revenue` | Candidate IFRS concept; no IFRS mapping is approved by this document. |
+| `NetIncomeLoss` | Candidate parent-attributable or other net-income concept; do not classify it universally from its tag name. |
+| `ProfitLoss` | Candidate total or other profit/loss concept; do not classify it universally as consolidated income including NCI from its tag name. |
+| `NetIncomeLossAttributableToParent` | Candidate parent-attributable metric; classification still requires taxonomy and filing evidence. |
+| `ifrs-full:ProfitLoss` | Candidate IFRS profit/loss concept; no IFRS mapping is approved by this document. |
+
+When taxonomy documentation or filing presentation does not establish the semantic definition and context, preserve the source observation and leave the canonical metric unresolved.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -80,10 +106,10 @@ The current extraction/mapping seed covers the following exact concepts. This in
 
 | Canonical key | Existing `us-gaap` mappings | Existing `ifrs-full` mappings | Audit note |
 |---|---|---|---|
-| `revenue` | `RevenueFromContractWithCustomerExcludingAssessedTax`, `Revenues`, `SalesRevenueNet`, `SalesRevenueGoodsNet` | `Revenue` | Candidate concepts have configured priorities. A mapping still needs filing-context and scope validation. |
+| `revenue` | `RevenueFromContractWithCustomerExcludingAssessedTax`, `Revenues`, `SalesRevenueNet`, `SalesRevenueGoodsNet` | `Revenue` | Candidate concepts only. Preserve distinct net-sales and total-revenue presentations. A mapping still needs taxonomy-definition, filing-presentation, context and scope validation. `netSales` is not yet a production catalog key. |
 | `grossProfit` | `GrossProfit` | `GrossProfit` | A reported subtotal; not universal in statement presentation. |
 | `operatingIncome` | `OperatingIncomeLoss` | `OperatingProfitLoss` | Do not assume every IFRS operating-profit concept has the same scope as US-GAAP operating income. |
-| `netIncome` | `NetIncomeLoss`, `ProfitLoss`, `NetIncomeLossAttributableToParent` | `ProfitLoss` | Parent-attributable and total consolidated profit can differ. The current common key does not encode attribution scope. |
+| `netIncome` | `NetIncomeLoss`, `ProfitLoss`, `NetIncomeLossAttributableToParent` | `ProfitLoss` | Candidate concepts only. Parent-attributable and total consolidated profit can differ. Do not classify these tags universally from names alone; separate `netIncome` and `netIncomeAttributableToParent` and require filing evidence. |
 | `eps` | `EarningsPerShareBasic` (`basis=basic`), `EarningsPerShareDiluted` (`basis=diluted`) | `BasicEarningsLossPerShare` (`basis=basic`), `DilutedEarningsLossPerShare` (`basis=diluted`) | Basic and diluted are correctly kept dimensionally distinct. |
 | `operatingCashFlow` | `NetCashProvidedByUsedInOperatingActivities` | `CashFlowsFromUsedInOperatingActivities` | Classification can differ with cash-flow presentation and source context. |
 | `capitalExpenditure` | `PaymentsToAcquirePropertyPlantAndEquipment` | None | Current mapping has no IFRS counterpart. Other investing outflows must not be assumed to be PP&E capex. |
@@ -325,7 +351,7 @@ Coverage codes are defined in section 7. A code describes expected SEC Company F
 
 | Stable key | Display name and definition | Value kind / semantic unit | Period; applicable dimensions | Origin; annual / quarterly history; priority | SEC expectation |
 |---|---|---|---|---|---|
-| `revenue` | Revenue recognized from ordinary activities; distinguish consolidated totals from segments and avoid mixing gross/net presentation. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Essential | G |
+| `revenue` | **Approved semantic definition:** The issuer's reported consolidated top-line revenue for the reporting period, as defined by its applicable accounting framework and business model, excluding amounts separately presented that are not classified as revenue. Preserve net sales and total revenues as distinct concepts where reported. This does not exclude ordinary bank or insurer revenue. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Essential | G |
 | `costOfRevenue` | Direct costs associated with revenue; company presentation can say cost of sales/services and may classify costs by nature or function. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment`, `classification` | R; yes / yes; Recommended | S |
 | `grossProfit` | Revenue less cost of revenue only when that subtotal is reported or components have compatible scope and accounting basis. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R/D; yes / yes; Recommended | S |
 | `sellingGeneralAdministrative` | Selling, general and administrative expense; exclude other operating expenses unless source definition explicitly includes them. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Optional | S |
@@ -338,7 +364,8 @@ Coverage codes are defined in section 7. A code describes expected SEC Company F
 | `interestExpense` | Interest/finance expense recognized during the period; document whether leases and capitalized interest are included. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, `financing_type` if material | R; yes / yes; Recommended | S |
 | `pretaxIncome` | Profit/loss before income taxes, with consistent attribution and continuing/discontinued operation scope. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, attribution if available | R; yes / yes; Recommended | S |
 | `incomeTaxExpense` | Income-tax expense/benefit for the period; retain negative benefits and avoid deriving an effective rate from incomparable tax bases. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Recommended | S |
-| `netIncome` | Profit/loss after tax. Scope and attribution must identify consolidated profit versus parent/common-owner profit where applicable. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, `attribution` | R; yes / yes; Essential | G |
+| `netIncome` | **Approved semantic definition:** Consolidated net income/loss including noncontrolling interests. Source eligibility requires taxonomy and filing evidence; it must not be inferred solely from `NetIncomeLoss`, `ProfitLoss` or another tag name. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`, with attribution evidence distinguishing it from parent-only income | R; yes / yes; Essential | G |
+| `netIncomeAttributableToParent` | **Approved semantic distinction:** Net income/loss attributable to the parent. This is separate from `netIncome` and requires its own source-mapping evidence. It remains a deferred stable key until production catalog work is separately approved. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`, parent attribution | R; yes / yes; Essential | G |
 | `eps` | Earnings/loss per share with independent basic and diluted facts. Use `basis=basic` or `basis=diluted`; preserve scope, attribution and share class where applicable. | CURRENCY_PER_SHARE / currency_per_share | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Essential | S |
 | `weightedAverageShares` | Period-weighted share count used for EPS; separate basic and diluted counts with `basis` and share class. Do not substitute period-end shares outstanding. | SHARE_COUNT / shares | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Recommended | S |
 | `operatingCashFlow` | Net cash provided by/used in operating activities for the period; preserve reported sign and cash-flow classification. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Essential | G |

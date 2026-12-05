@@ -1081,3 +1081,11 @@ The review found matching filing facts for the candidate observations, but expos
 Segment and geographic contexts are present, including two Apple facts with the same concept, period, unit and value in different dimensional contexts. No positively established parent-only financial-statement context or `/A` amendment/restatement example was found in the approved pilot. Parent-member dimensions in equity contexts are not parent-only evidence. Scope must remain unknown unless supported by filing-level evidence.
 
 The Stage 1 evidence review is delivered, but it does not approve production mappings or close the remaining semantic validation gates. The reviewed filing cohort does not demonstrate parent-only scope or amendment/restatement precedence. **No resolver, parser dependency, selection-logic change, mapping change, code, schema, migration, test or database operation is authorized.** The next step is review of the evidence and explicit approval of any remaining mapping decisions before implementation is considered.
+
+After the Stage 1 review, the following metric semantics are approved for documentation purposes, but no mapping or implementation is authorized:
+
+- `revenue` means the issuer's reported consolidated top-line revenue for the reporting period, as defined by its applicable accounting framework and business model, excluding amounts separately presented that are not classified as revenue. Net sales and total revenues remain distinct concepts where reported. Bank and insurer ordinary revenue is not excluded by this wording.
+- `netIncome` means consolidated net income/loss including noncontrolling interests.
+- `netIncomeAttributableToParent` means net income/loss attributable to the parent.
+
+These distinctions do not classify `NetIncomeLoss` universally as parent-attributable or `ProfitLoss` universally as total consolidated income. Every source concept remains a candidate until taxonomy definitions and actual filing presentation/context establish eligibility. `netSales` remains a candidate metric, not a production catalog key. No mapping, resolver, ranking, schema or database change is approved.
