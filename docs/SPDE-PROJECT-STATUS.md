@@ -1102,6 +1102,24 @@ The OCF semantic review is approved for documentation purposes:
 
 This approval does not authorize mappings, ranking changes, parsers/resolvers, schema changes, database changes or implementation.
 
+Revenue Growth semantic review is approved for documentation purposes:
+
+- Canonical formula: `(current consolidated revenue / prior comparable consolidated revenue) - 1`.
+- Two interpretations are distinguished: `as-reported-period growth` and `period-adjusted comparable growth`.
+- As-reported-period growth does not silently adjust period length or revenue. A 52-week versus 53-week comparison may be reported as growth with a comparability qualification, not as organically or mechanically normalized comparable growth.
+- Period-adjusted comparable growth requires a separately approved adjustment methodology.
+- Annual YoY is the primary comparison, quarterly YoY is the secondary comparison, and quarterly QoQ is supplementary momentum evidence.
+- Actual start/end dates and period keys are retained. Compatibility means equivalent fiscal reporting windows, not identical calendar dates.
+- Annual YoY compares compatible annual fiscal windows, quarterly YoY compares the same fiscal-quarter position in comparable fiscal years, and quarterly QoQ compares immediately consecutive fiscal quarters.
+- Ordinary stub periods are excluded. YTD revenue is not standalone-quarter revenue.
+- Prior revenue equal to or below zero makes growth unavailable. Negative current revenue preserves a mathematically valid positive-base result and produces `NEGATIVE_CURRENT_REVENUE`; no absolute-value or sign transformation is used.
+- The initial metric is consolidated revenue only. Segment, geographic and parent-attributable revenue are excluded.
+- Framework differences require demonstrable comparability or make growth unavailable. Currency conversion and organic growth remain deferred.
+- Source concepts remain candidates. Restatements and source conflicts follow the approved precedence policies.
+- A Revenue Growth result requires an unambiguous two-period derived identity containing both operand period IDs, both operand revision IDs, comparison basis, growth interpretation, formula identity/version and canonical dimensions. The physical schema and implementation design are unresolved and require separate approval.
+
+This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
+
 The CapEx semantic review is approved for documentation purposes:
 
 - Canonical CapEx is gross consolidated cash expenditure on PP&E.

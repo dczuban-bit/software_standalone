@@ -148,6 +148,60 @@ Require verified monetary units and reporting currency from filing evidence. No 
 
 Capital expenditure and operating cash flow remain separate metrics. FCF is deferred; no relationship or FCF calculation is approved.
 
+### 1.4 Approved Revenue Growth semantic definition
+
+The following Revenue Growth semantics are approved for documentation purposes. They do not approve source concepts, mappings, ranking, calculation implementation or a schema change.
+
+- **`revenueGrowth`:** A dimensionless derived ratio from two compatible normalized revenue operand revisions:
+  `(currentRevenue / priorComparableRevenue) - 1`.
+- Growth is not an issuer-reported fact merely because issuer filing information is used. Preserve the SPDE-derived origin and the exact operand revisions.
+- **`as-reported-period growth`:** Uses issuer-reported revenue amounts for two reported fiscal periods without silently adjusting period length or revenue.
+- **`period-adjusted comparable growth`:** Requires a separately reviewed and approved methodology to establish comparable reporting windows. No extra-week, stub, acquisition/divestiture or organic-growth adjustment is implicit in this approval.
+
+#### Fiscal-period relationships
+
+Actual start and end dates must be preserved for both operands. Compatibility means equivalent fiscal reporting windows, not identical calendar dates.
+
+- **Annual YoY:** Compare compatible annual reporting windows representing equivalent fiscal years.
+- **Quarterly YoY:** Compare the same fiscal-quarter position in comparable fiscal years.
+- **Quarterly QoQ:** Compare immediately consecutive fiscal quarters. It is supplementary momentum evidence and must not be annualized.
+
+Ordinary stub periods are excluded from the initial comparisons. A 52-week versus 53-week period may produce as-reported-period growth with an explicit period-length limitation. It may produce period-adjusted comparable growth only after a separate adjustment methodology is approved.
+
+YTD observations are cumulative and must not be substituted for standalone-quarter revenue.
+
+#### Denominator and current-value behavior
+
+- Prior revenue greater than zero: calculate growth.
+- Prior revenue equal to zero: growth is unavailable.
+- Prior revenue below zero: growth is unavailable under the initial definition.
+- Negative current revenue: preserve the mathematically valid positive-base result and record `NEGATIVE_CURRENT_REVENUE`. Do not apply absolute-value or sign transformations.
+- Missing, unresolved or incompatible revenue: growth is unavailable, never represented by zero.
+
+#### Scope, framework and provenance
+
+- The initial canonical metric is limited to consolidated revenue. Segment, geographic and parent-attributable revenue are excluded.
+- Currency, units, issuer, scope, source-concept semantics and accounting-framework compatibility must be verified.
+- IFRS/US GAAP framework changes require demonstrable comparability or make growth unavailable.
+- FX conversion and organic growth remain deferred or separate future work.
+- Restatements and conflicting source observations follow the approved Stage 0 precedence policies.
+- Source concepts remain candidates until separately approved through the source-mapping process.
+
+#### Two-period derived identity
+
+Revenue Growth requires an unambiguous derived identity containing:
+
+- Both operand period IDs and actual period keys
+- Both operand normalized revision IDs
+- Comparison basis
+- Growth interpretation
+- Formula identifier and version
+- Canonical dimensions and issuer context
+
+Annual YoY, quarterly YoY and quarterly QoQ; as-reported-period growth and period-adjusted comparable growth; and different period pairs must remain distinct.
+
+The existing normalized metric identity uses one `financialPeriodId`; the physical representation of this two-period requirement is unresolved. A schema or implementation design is not approved or proposed by this semantic review.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -510,7 +564,7 @@ Every row below describes a derived candidate (`D`). `grossProfit`, `operatingIn
 
 | Stable key | Display name and definition | Value kind / period / dimensions | Formula and required source metrics | History / priority | SEC availability |
 |---|---|---|---|---|---|
-| `revenueGrowth` | Revenue growth for a defined comparison basis. | RATIO / DURATION; `comparison=year_over_year` or `quarter_over_quarter`, plus matching scope/segment | `(current revenue / comparable prior revenue) - 1`; requires same metric dimensions and comparable fiscal periods. | Annual and quarterly; Essential | C |
+| `revenueGrowth` | **Approved semantic definition:** SPDE-derived, dimensionless growth from current consolidated revenue and comparable prior consolidated revenue: `(current revenue / prior revenue) - 1`. Distinguish `as-reported-period growth` from `period-adjusted comparable growth`. Annual YoY is primary, quarterly YoY is secondary, and quarterly QoQ is supplementary. Preserve exact periods and operand revisions. | RATIO / DURATION; `comparison=year_over_year|quarter_over_quarter`, `growth_interpretation=as-reported-period|period-adjusted-comparable`, `scope=consolidated` | `(current revenue / prior revenue) - 1`; prior/base zero or negative means unavailable; negative current revenue is valid for a positive base with `NEGATIVE_CURRENT_REVENUE`. Source mappings and implementation remain unapproved. | Annual and quarterly; Essential | C |
 | `netIncomeGrowth` | Growth in comparable profit after tax; negative/zero base needs an explicit interpretation rather than a misleading percentage. | RATIO / DURATION; comparison and attribution dimensions | `(current netIncome / prior comparable netIncome) - 1`; same attribution and discontinued-operation basis. | Annual and quarterly; Recommended | C |
 | `dilutedEpsGrowth` | Growth in diluted EPS across comparable periods. | RATIO / DURATION; `basis=diluted`, comparison | `(current diluted EPS / prior comparable diluted EPS) - 1`; do not calculate across zero or sign-changing bases as an ordinary growth rate. | Annual and quarterly; Recommended | C |
 | `grossProfit` | Gross profit when no compatible reported subtotal exists and complete components are available. | CURRENCY_AMOUNT / DURATION; scope/segment | `revenue - costOfRevenue`; same period, currency, scope and classification. | Annual and quarterly; Recommended | C |
