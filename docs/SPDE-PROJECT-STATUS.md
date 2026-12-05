@@ -1003,7 +1003,7 @@ Remaining limitations:
 - No Canadian SEDAR+ or other provider adapter is implemented.
 - No scoring, valuation, or investment-decision logic consumes these metrics yet.
 
-Recommended next step: review SEC metric/tag mapping coverage and identity-linking procedures before adding additional providers or wiring normalized metrics into the separately governed Fundamental & Quantitative assessment.
+This earlier next-step recommendation is superseded by the Stage 0 approval and Stage 1 evidence-validation authorization in section 25.8.
 
 ## 25.6 Financial data integrity stabilization
 
@@ -1026,3 +1026,48 @@ SEC snapshot completeness now requires a non-empty facts object containing struc
 Missing, null, empty, or malformed facts return `isComplete: false`, produce no observations from the invalid payload, and include an explicit limitation stating that normalization is non-authoritative and existing selections are retained. The SEC route passes this state as `INCOMPLETE`; the existing normalizer skips reconciliation for incomplete inputs. Structurally valid payloads remain complete even when individual metrics are unavailable.
 
 Verification: API TypeScript build passed; the isolated API suite passed (22 files, 144 tests). Seven migrations ran only against the test runner's temporary SQLite database, which was removed. No schema or migration changes were made, and neither `dev.db` nor the existing `test.db` was modified.
+
+## 25.8 Phase 1 Stage 0 approval and Stage 1 pilot evidence
+
+**Stage 0 is complete and approved as of 2026-12-04.** The approvals establish policies and an evidence plan; they do not authorize resolver implementation or make the current selection behavior compliant.
+
+The four approved selection policies are:
+
+1. **Observation-version adjudication:** Exact content repeats are idempotent. Substantive differences within one observation identity/accession remain unresolved. Retrieval time, source precision, insertion order and fingerprint order do not establish authority; any correction rule must be separately documented.
+2. **Filing/restatement precedence:** Compare only the same exact concept and compatible context, period and unit. A formal amendment supersedes only a fact it demonstrably affects; `/A` alone is insufficient. A later filing supersedes a comparative only when it explicitly revises/restates that value. Identical repeated values corroborate; unexplained differences remain unselected.
+3. **Source-concept precedence:** Resolve filing candidates within each exact concept first. Versioned registry priority may be used across concepts only after semantic equivalence and context compatibility are reviewed. Otherwise preserve conflicts unselected.
+4. **Reported-versus-derived selection:** For the same metric, period and dimensions, prefer an eligible reported standalone quarter to a compatible cumulative-to-standalone derived quarter; retain both and use the derived value only as fallback. This does not authorize cross-metric calculations or subtraction of non-additive facts.
+
+The existing ranked selection logic has not been changed and does not implement these four independent stages. Its current behavior is not newly approved by Stage 0. Do not treat this policy approval as authorization to change selection code or as evidence that existing selections comply.
+
+### Approved pilot candidates
+
+The approved US-GAAP pilot cohort is Apple, Microsoft and Walmart. The approved canonical fact candidates are `revenue`, total `netIncome` (not parent-attributable net income), basic and diluted `eps`, `operatingCashFlow`, `capitalExpenditure` and `totalAssets`. These are investigation candidates, not approved production mappings. Validate each exact concept's accounting definition, unit, period, scope and sign against the filings before accepting a mapping. IFRS validation is outside this pilot.
+
+The approved filing accessions are evidence candidates, each set comprising Q1–Q3 and the corresponding annual filing:
+
+| Issuer | Q1 | Q2 | Q3 | Annual filing |
+|---|---|---|---|---|
+| Apple | `0000320193-26-000006` | `0000320193-26-000013` | `0000320193-26-000020` | `0000320193-26-000026` |
+| Microsoft | `0001193125-25-256321` | `0001193125-26-027207` | `0001193125-26-191507` | `0001193125-26-323660` |
+| Walmart | `0000104169-26-000102` | `0000104169-26-000154` | `0000104169-26-000174` | `0000104169-26-000055` |
+
+The accession, filing-type and date metadata was checked against SEC submissions. **Only Apple's annual filing contents have been inspected so far; the other 11 filings remain to be reviewed.**
+
+### Verified Apple multiple-context evidence
+
+Apple's FY2026 Company Facts response contains `us-gaap:NetIncomeLoss` for 2025-09-28 through 2026-09-26: USD 132,175,000,000, accession `0000320193-26-000026`, form `10-K`. The corresponding Inline XBRL filing has matching concept, period, unit and value in contexts `c-1` and `c-33`. `c-1` is an un-dimensioned context used for the primary statement's net-income fact; `c-33` includes `StatementEquityComponentsAxis=RetainedEarningsMember` and is used in the retained-earnings roll-forward. This is a real accession-backed example of why concept/period/unit/value alone do not uniquely identify a context. It does not establish a general scope rule or prove that other Company Facts observations are consolidated.
+
+Source: [Apple 2026 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm) and [SEC Company Facts for Apple](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json). A reproducible local evidence fixture has not yet been created.
+
+### Next authorized work: Stage 1 — Pilot Evidence Validation
+
+Stage 1 is authorized for evidence validation only:
+
+- Retrieve and inspect the remaining 11 approved filings.
+- Validate each candidate fact against actual filing concepts, definitions, units/currencies, period kinds and boundaries, scope and signs.
+- Capture a reproducible Apple multiple-context fixture containing the Company Facts observation, Inline XBRL fact(s), resolved contexts, dimensions and filing locations.
+- Determine whether the pilot filings provide evidence for parent-only and segment contexts; do not assume that they do.
+- Record unsupported, unavailable or ambiguous facts without forcing mappings or selecting a value.
+
+**Not authorized in this stage:** adding a parser dependency; implementing a filing-context resolver; changing the current ranked selection logic; enabling or changing production mappings; changing application code; or modifying schemas, migrations or databases. No database operation is authorized. Any implementation work requires a later approval gate after the evidence review.
