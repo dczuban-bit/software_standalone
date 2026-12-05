@@ -1202,3 +1202,149 @@ The CapEx semantic review is approved for documentation purposes:
 - CapEx is duration-based. FCF and cross-metric relationships remain deferred.
 
 This approval does not authorize mappings, ranking changes, parsers/resolvers, schema changes, database changes or implementation.
+
+# 26. Proposed capability: Cross-Company, Cross-Sector & Indirect Impact Intelligence
+
+**Status:** Proposed future capability — not approved for implementation.
+
+## 26.1 Objective
+
+Expand SPDE's future news-analysis capabilities beyond direct company sentiment and news impact.
+
+SPDE should eventually analyze not only what a news event means for the company directly mentioned, but also what it could imply for other companies, sectors, technologies and business models through indirect economic and competitive relationships.
+
+Positive developments for one company or business model can create negative consequences for others, and vice versa.
+
+The objective is to identify these relationships and potential consequences systematically.
+
+## 26.2 Proposed analytical capabilities
+
+### A. Direct event identification
+
+Identify and classify relevant events from company, industry, economic, regulatory and technology news.
+
+Examples:
+- Increased capital expenditure
+- New product launches
+- Technology breakthroughs
+- Supply shortages
+- Increased or declining demand
+- Regulatory changes
+- Pricing changes
+- Competitive wins and losses
+- Mergers and acquisitions
+
+Distinguish confirmed events from management expectations, analyst opinions, speculation and forecasts.
+
+### B. Business relationship intelligence
+
+Identify relationships between companies, sectors and business models, including:
+
+- Direct competitors
+- Suppliers and customers
+- Substitute technologies
+- Complementary technologies
+- Commodity producers and consumers
+- Distribution and infrastructure dependencies
+- Regulatory and economic dependencies
+
+A company may have several relationships simultaneously, including relationships with opposing economic effects.
+
+### C. Indirect impact inference
+
+Analyze whether an event affecting one company or sector could create positive, negative or mixed consequences for other companies or business models.
+
+Examples:
+- A competitor gaining market share may threaten another company's competitive position.
+- Increased AI infrastructure spending may benefit semiconductor, memory, networking and electrical infrastructure suppliers.
+- Rising memory prices may benefit memory manufacturers while pressuring hardware manufacturers' margins.
+- More efficient technology may reduce costs per unit while increasing total market demand.
+
+### D. Multi-level impact propagation
+
+Eventually support analysis of:
+- First-order impacts: direct consequences.
+- Second-order impacts: consequences arising from the first-order effects.
+- Third-order impacts: broader consequences across connected industries.
+
+Propagation must be limited and evidence-based. Confidence should decrease when additional causal assumptions are required.
+
+### E. Impact assessment records
+
+Each inferred impact should eventually capture:
+
+- Original event and source
+- Affected company, sector or business model
+- Business relationship explaining the connection
+- Positive, negative or mixed direction
+- Economic or competitive mechanism
+- Expected time horizon
+- Confidence level
+- Supporting evidence
+- Counterarguments and alternative explanations
+- Distinction between confirmed facts and inferred conclusions
+
+## 26.3 Important analytical safeguards
+
+The future capability must:
+
+1. Never assume competitor success automatically means another company's decline.
+2. Distinguish market expansion from market-share redistribution.
+3. Consider both unit economics and total market demand.
+4. Account for positive and negative consequences affecting the same company.
+5. Avoid unlimited or speculative impact propagation.
+6. Prevent duplicate news events from being counted as independent evidence.
+7. Distinguish fundamental business impact from stock-price and valuation impact.
+8. Preserve source evidence and inference history.
+9. Treat inferred consequences as hypotheses, not confirmed facts.
+10. Avoid automatically generating BUY or SELL decisions.
+
+## 26.4 Potential integration with SPDE
+
+This capability could eventually provide additional intelligence to:
+
+- Fundamental & Quantitative analysis
+- Qualitative analysis
+- Competitive advantage and competitive threat assessments
+- Industry and sector outlooks
+- Business-model resilience assessments
+- Investment thesis monitoring
+
+It should complement existing financial-statement analysis and news analysis rather than replace them.
+
+## 26.5 Future architectural direction
+
+A possible future analytical flow:
+
+1. News and event identification.
+2. Business relationship identification.
+3. Direct and indirect impact inference.
+4. Evidence and confidence assessment.
+5. Cross-company and cross-sector impact aggregation.
+6. Integration into relevant SPDE analytical categories.
+
+The original news event, relationship evidence and derived inferences should remain separately identifiable and auditable.
+
+## 26.6 Scope and authorization
+
+This is a proposed future capability only.
+
+Recording it in `docs/SPDE-PROJECT-STATUS.md` does not authorize:
+
+- Implementation or code changes.
+- Database or schema changes.
+- Changes to the existing news-analysis workflow.
+- Changes to scoring weights or scoring methodology.
+- Changes to BUY/SELL criteria.
+- Automatic portfolio actions.
+- Creation of new production dependencies.
+
+No new architecture or implementation decisions are approved at this stage.
+
+## 26.7 Future next step
+
+When this capability becomes a development priority, inspect the existing news-analysis architecture and prepare a separate read-only design proposal.
+
+That proposal should explain how indirect impacts could be identified, validated, stored, updated and integrated into SPDE without introducing unsupported causal assumptions.
+
+**The central principle: SPDE should eventually analyze not only what news says about a company, but also what that news implies about the competitive and economic environment surrounding it.**
