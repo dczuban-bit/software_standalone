@@ -116,15 +116,31 @@ For any fact assigned `scope=consolidated`, match the Company Facts observation 
 
 #### Filing-context provenance representation
 
-The existing `FinancialObservationVersion` schema has `sourceDimensionsJson`, `periodStart`/`periodEnd`, `frame`, `accessionNumber` and `sourceUrl`, but no typed `contextRef`, XBRL context entity identifier or scope-evidence fields. No migration is required if Phase 1 uses `sourceDimensionsJson` as a versioned **source-context envelope** (not as a bare dimensions map) with this shape:
+The existing `FinancialObservationVersion` schema has `sourceDimensionsJson`, `periodStart`/`periodEnd`, `frame`, `accessionNumber` and `sourceUrl`, but no typed `contextRef` or XBRL context entity identifier. No migration is required if Phase 1 uses `sourceDimensionsJson` as a versioned **immutable source-context envelope** (not as a bare dimensions map) with this shape:
 
 ```json
 {
   "schemaVersion": 1,
   "sourceApplicability": {
     "provider": "SEC_COMPANYFACTS",
+    "apiDocumentationUrl": "https://www.sec.gov/edgar/sec-api-documentation",
     "taxonomyType": "NON_CUSTOM",
     "appliesTo": "ENTIRE_FILING_ENTITY"
+  },
+  "matchedFact": {
+    "taxonomy": "us-gaap",
+    "tag": "ConceptName",
+    "unit": "USD",
+    "valueDecimal": "123.45",
+    "period": {
+      "kind": "DURATION",
+      "startDate": "YYYY-MM-DD",
+      "endDate": "YYYY-MM-DD"
+    }
+  },
+  "filingDocument": {
+    "accessionNumber": "accession-number",
+    "url": "https://www.sec.gov/Archives/edgar/data/..."
   },
   "xbrlContext": {
     "contextRef": "context-id",
@@ -143,18 +159,44 @@ The existing `FinancialObservationVersion` schema has `sourceDimensionsJson`, `p
         "member": "taxonomy:MemberName"
       }
     ]
-  },
-  "scopeAssessment": {
-    "canonicalScope": "unknown",
-    "basis": "SEC_ENDPOINT_ENTITY_WIDE_ONLY",
-    "evidence": []
   }
 }
 ```
 
-For an instant context, `period` uses `{"kind":"INSTANT","instantDate":"YYYY-MM-DD"}`. Preserve `contextRef` as a context identifier, never as an axis/member or canonical dimension. `dimensions` contains only actual XBRL axis/member pairs; an empty array means the matched context has no explicit dimensions, not that consolidated scope is proven. Each `scopeAssessment.evidence` entry has `accessionNumber`, `filingDocumentUrl`, `matchedFact` (`taxonomy`, `tag`, `unit`, exact `valueDecimal` and context period), `contextRef`, `statementLocation` and a concise `finding` that supports the assessment. `canonicalScope` uses only the established values `consolidated`, `segment` or `unknown`. Endpoint-only evidence leaves it `unknown` and uses `basis=SEC_ENDPOINT_ENTITY_WIDE_ONLY`; a consolidated classification requires filing-context evidence and `basis=FILING_CONTEXT_MATCH`. Preserve the exact XBRL `entityIdentifier.scheme` and value. Keep the existing observation-version period columns and `frame` column populated as applicable; the envelope records the corresponding context period and raw context identity for auditability. `sourceUrl` may continue to identify the Company Facts request, while the envelope carries the filing document URL used as evidence.
+For an instant context, `period` uses `{"kind":"INSTANT","instantDate":"YYYY-MM-DD"}`. This envelope contains only provider/file evidence: the endpoint's applicability claim, matched source fact, filing document, XBRL context identifier, exact entity identifier, context period and actual axes/members. Preserve `contextRef` as a context identifier, never as an axis/member or canonical dimension. An empty `dimensions` array means the matched context has no explicit dimensions; it does not prove consolidated scope. Preserve the exact `entityIdentifier.scheme` and value, and keep the observation-version period columns and `frame` column populated as applicable. `sourceUrl` may continue to identify the Company Facts request; `filingDocument.url` records the filing used to match the fact. The current importer does not populate this envelope.
 
-The future normalizer must read only `xbrlContext.dimensions` for dimension mapping; `contextRef`, `entityIdentifier`, period and scope-evidence fields are provenance, not dimensions. The current importer does not populate this envelope. The existing JSON field is sufficient to preserve it, so no additive schema proposal is needed.
+The future normalizer must read only `xbrlContext.dimensions` for dimension mapping. The endpoint claim and filing-context evidence are immutable source provenance; do not put a canonical scope classification, assessment basis or assessment policy version in this envelope. `FinancialObservationVersion.contentFingerprint` already includes `sourceDimensionsJson`, and persistence creates a new content version rather than overwriting an existing fingerprint. Thus an enriched or corrected source-context envelope is retained as a distinct source version. The existing JSON field is sufficient for the source evidence, so no additive source-evidence schema proposal is needed.
+
+#### Canonical scope assessment and reassessment
+
+Canonical scope is an SPDE interpretation, not provider evidence. Store the canonical value in the normalized metric identity's `dimensionsKey` using only `consolidated`, `segment` or `unknown`. Store its assessment basis, assessment-policy version, mapping-registry version and evidence references in a namespaced `normalization.scopeAssessment` object inside that immutable revision's `derivationParameters` JSON. Keep any existing formula or source-transformation parameters in their own sibling fields; scope metadata must not change `valueOrigin`, `derivationMethod` or capex-transform semantics. For example:
+
+```json
+{
+  "normalization": {
+    "scopeAssessment": {
+      "assessedScope": "consolidated",
+      "basis": "FILING_CONTEXT_MATCH",
+      "assessmentPolicyVersion": "sec-scope-policy-v1",
+      "mappingRegistryVersion": "registry-version-or-hash",
+      "evidenceRefs": [
+        {
+          "observationVersionId": "observation-version-id",
+          "contentFingerprint": "source-evidence-fingerprint",
+          "accessionNumber": "accession-number",
+          "contextRef": "context-id"
+        }
+      ]
+    }
+  }
+}
+```
+
+For endpoint-only evidence, `assessedScope` is `unknown` and `basis` is `SEC_ENDPOINT_ENTITY_WIDE_ONLY`. `evidenceRefs` refer to immutable observation versions whose source-context envelope contains the actual evidence; the revision also retains the existing `FinancialMetricSource` relation to those versions. Keep `valueOrigin=REPORTED` and `derivationMethod` null for a reported value assessed as consolidated; scope assessment does not derive or transform its numeric value. Do not use the normalized metric's mutable `selectionPolicyVersion` for scope policy versioning.
+
+The revision's `assessedScope` must agree with the `scope` value in its normalized metric `dimensionsKey`. At minimum, `basis` distinguishes `SEC_ENDPOINT_ENTITY_WIDE_ONLY`, `FILING_CONTEXT_MATCH`, `FILING_CONTEXT_AMBIGUOUS` and `FILING_CONTEXT_NOT_FOUND`; do not encode a conclusion as evidence. Facts left raw because no canonical metric mapping exists retain source evidence and a diagnostic, but do not receive a fabricated canonical scope assessment.
+
+Include the scope-assessment JSON, policy versions and referenced evidence fingerprints in the normalized revision's `sourceFingerprint` and `revisionKey` inputs. Current `createCandidate` does not include scope metadata and does not hash `derivationParameters`; future code must add the assessment metadata to those inputs. The persistence service creates revisions by `revisionKey`, appends a `revisionNumber`, and links the revision to its source observation versions; it does not update an existing revision's value or metadata. A reassessment creates a new immutable normalized revision even when the numeric value and assessed scope remain unchanged. If the assessed scope changes, create/use the corresponding new normalized identity (different `dimensionsKey`) and retain the prior identity and revisions as history. Never update an existing `FinancialObservationVersion` or prior normalized revision to reflect a later scope interpretation.
 
 The current debt mappings comprise:
 
@@ -590,6 +632,7 @@ The current schema supports this metadata without a migration: `NormalizedFinanc
 - Basic/diluted EPS and weighted-average shares remain distinct; weighted-average shares are not replaced with instant shares outstanding.
 - Raw signs are preserved. Approved capex sign transformations produce positive spend magnitude without changing the raw observation; unapproved transformations do not run.
 - A Company Facts fact is never assigned consolidated scope from the endpoint alone. Tests cover XBRL scale/sign interpretation in the exact-value match, a uniquely matched consolidated filing context, a parent/segment or multiple-context ambiguity, and an unresolved fact retained with `scope=unknown` or left raw.
+- Source-context evidence remains unchanged across a scope reassessment. A changed assessment-policy version creates a new revision; a changed canonical scope uses a new `dimensionsKey` identity, while the original observation version and prior revisions remain intact.
 - Lease liabilities remain distinct from borrowings; the four mixed debt/lease mappings are excluded from standard debt unless a tested filing-level split is approved; overlapping current maturities are not double-counted.
 - Observation-version adjudication: exact duplicates are idempotent; different substantive versions for the same observation identity/accession remain unresolved regardless of retrieval time or source precision.
 - Filing/restatement precedence: a filing-supported amendment/restatement supersedes only within the same concept and compatible context, retaining earlier history; `/A` or a later date alone does not. Unresolved filing conflicts stay unselected.
@@ -619,7 +662,8 @@ The current schema supports this metadata without a migration: `NormalizedFinanc
 - [ ] Before assigning consolidated scope, establish a reproducible accession-level match from each Company Facts fact to the filing context; unmatched or multiple-context facts remain unknown/unselected, never `{}`.
 - [ ] For each enabled `us-gaap` or `ifrs-full` concept, review exact definition, filing context, unit/currency, period kind, dimensions, sign, duplicates and amendments independently. Treat the three borrowing-named tags as candidates only; exclude all four combined debt/lease tags from standard debt absent a validated split.
 - [ ] Validate each enabled mapping against actual annual and interim SEC filings from representative US issuers; preserve issuer/accession evidence and compare exact reported values.
-- [ ] Keep raw observations immutable and preserve filing, period, source-dimension, accession-context evidence and retrieval provenance. Retrieval time is never source precedence.
+- [ ] Keep raw observations immutable and preserve filing, period, source-dimension, accession-context evidence and retrieval provenance. Keep canonical scope out of the source envelope; store it in `dimensionsKey` and store versioned assessment basis/policy/evidence references on the normalized revision. Retrieval time is never source precedence.
+- [ ] Include scope-assessment metadata and source evidence fingerprints in revision fingerprint/key inputs. Reassessment creates a new immutable revision; a changed scope creates a new normalized identity. Do not update an existing `FinancialObservationVersion` or normalized revision.
 - [ ] Normalize only supported reported facts and compatible annual/quarterly periods; derive standalone quarters only from complete compatible cumulative operands.
 - [ ] Implement the per-concept reviewed capex transformation as a `REPORTED` source-transformed revision, recording transformation ID/version, implementation version, source fingerprint and source-observation link; preserve raw sign and reject unexpected signs.
 - [ ] Keep reported and derived revisions distinct; Phase 1 derives standalone quarters only and does not calculate cross-metric financial formulas.
@@ -650,7 +694,7 @@ The companion [decision record](./financial-metric-catalog-decisions.md) classif
 16. **Net debt — already decided:** `totalDebt - confirmed unrestricted cashAndEquivalents`; exclude restricted cash and short-term investments by default.
 17. **Provider sequence — already decided:** SEC EDGAR first for US statements, Canadian source coverage later; FMP Basic and Yahoo Finance are not production dependencies.
 18. **Capex sign-transform representation — technically specified; implementation required:** Keep the raw observation unchanged; represent the normalized sign-adjusted value as `REPORTED` with a source-transformation method, transformation ID/version and parameters in `derivationParameters`, implementation version in `algorithmVersion`, and source-version fingerprint/link. Include transform identity/version/parameters in the stable fingerprint/revision-key inputs. Existing schema supports this. Exact sign operation remains per-concept filing validation, not an open schema decision.
-19. **SEC scope evidence — handling rule decided; acquisition/matching method proposed and implementation is a Phase 1 blocker:** Company Facts does not expose context references or dimensions, so it cannot establish consolidated scope on its own. The proposed match uses accession plus taxonomy/tag, unit, period and exact numeric value after interpreting filing scale/sign to locate the filing-level XBRL fact and inspect its context; ambiguous matches remain unknown/raw. The current schema can preserve the filing URL and context/dimensions JSON; implement and test the lookup before enabling consolidated mappings.
+19. **SEC scope evidence and reassessment — handling rule decided; lookup implementation remains a Phase 1 prerequisite:** Company Facts does not expose context references or dimensions, so it cannot establish consolidated scope on its own. Preserve immutable endpoint/filing evidence in the versioned source-context envelope; store canonical scope in `dimensionsKey` and assessment basis, policy versions and evidence references in revision metadata, included in revision fingerprints. Existing fields support this without a migration. The lookup must be implemented and tested before enabling consolidated mappings; reassessment must create new normalized history rather than mutate source or prior revision records.
 20. **Observation-version, filing/restatement and source-concept policies — each requires explicit Phase 1 approval:** Keep these as separate stages: conflicting versions of one observation are not resolved by retrieval time; filing chronology applies only within the same concept and requires evidence of amendment/restatement; registry priority applies only among reviewed compatible concepts. Unresolved candidates remain unselected. The separate reported-versus-derived policy is classified in item 4.
 
 ## 12. Files inspected
