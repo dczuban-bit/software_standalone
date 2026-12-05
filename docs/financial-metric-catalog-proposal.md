@@ -47,6 +47,52 @@ The taxonomy concepts below remain candidate source concepts, not approved mappi
 
 When taxonomy documentation or filing presentation does not establish the semantic definition and context, preserve the source observation and leave the canonical metric unresolved.
 
+### 1.2 Approved operating-cash-flow semantic definition
+
+The following definition is approved at the semantic level. It does not approve a source concept mapping or any implementation behavior.
+
+- **`operatingCashFlow`:** Net cash provided by or used in operating activities for the reporting period, as reported under the applicable accounting framework and on the issuer's complete consolidated basis.
+- Preserve the complete consolidated operating-cash-flow subtotal, including any discontinued-operation amounts if those amounts are included in that reported total.
+- A continuing-operation-only or discontinued-operation-only fact is not interchangeable with the complete consolidated OCF total. Preserve it as a separate candidate or reject it for canonical OCF.
+- Require a duration period and verified consolidated statement-of-cash-flows context. Do not infer consolidated scope from ticker, exchange or Company Facts entity-wide applicability.
+- Preserve the reported source sign. Positive values are net operating-cash inflows and negative values are net operating-cash outflows. OCF is not sign-transformed by SPDE.
+
+#### Candidate source concepts
+
+| Candidate concept | Framework and mapping state |
+|---|---|
+| `us-gaap:NetCashProvidedByUsedInOperatingActivities` | Retained as a candidate US-GAAP source concept only. No production mapping is approved. |
+| `ifrs-full:CashFlowsFromUsedInOperatingActivities` | Retained as a candidate IFRS source concept only. Framework and taxonomy presentation require later validation. No production mapping is approved. |
+
+Eligibility requires the actual taxonomy definition and filing presentation to identify the complete consolidated operating-cash-flow total. Segment, geographic, individual operating-adjustment, working-capital-component, parent-only and continuing/discontinued-operation-only facts are not substitutes for that total.
+
+#### Currency, unit and scaling
+
+- Require a verified monetary XBRL unit and currency.
+- Establish the issuer's reporting currency from filing evidence, not ticker, exchange or assumption.
+- Interpret and preserve source scaling and decimals exactly.
+- Require consistent currency and compatible units for period derivation.
+- Do not perform implicit FX conversion.
+- Do not subtract observations with different currencies or incompatible units.
+
+#### Cumulative and standalone periods
+
+OCF is a duration metric. Filing dates determine actual period boundaries; `fy`, `fp` and `frame` labels do not override those boundaries.
+
+Stand-alone-quarter derivation is permitted only when all of the following are true:
+
+- The issuer is the same.
+- Scope is compatible consolidated scope.
+- The metric definition and source concept are the same or semantic equivalence has been reviewed.
+- Currency and units are the same and compatible.
+- Fiscal-year start is matching and period boundaries are compatible.
+- The accounting framework and dimensions are compatible.
+- Exact decimal arithmetic is used.
+
+For example, `Q2 = YTD(6M) - YTD(3M)` is compatible only under those conditions. A reported standalone-quarter observation remains preferable to a derived standalone quarter for the same metric, period and dimensions.
+
+Where only cumulative YTD reporting is available, preserve the cumulative fact and use `OCF_CUMULATIVE_ONLY` to indicate that a standalone-quarter value is unavailable. This diagnostic does not make the cumulative YTD observation invalid.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -370,7 +416,7 @@ The table includes proposed catalog entries for future consideration. A row expl
 | `netIncomeAttributableToParent` (future candidate) | **Approved semantic distinction:** Net income/loss attributable to the parent. This is separate from `netIncome` and requires its own source-mapping evidence. It is not an active production catalog key: adding it requires later catalog approval and a reviewed source mapping. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`, parent attribution | Deferred; no active history requirement; no approved priority | G |
 | `eps` | Earnings/loss per share with independent basic and diluted facts. Use `basis=basic` or `basis=diluted`; preserve scope, attribution and share class where applicable. | CURRENCY_PER_SHARE / currency_per_share | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Essential | S |
 | `weightedAverageShares` | Period-weighted share count used for EPS; separate basic and diluted counts with `basis` and share class. Do not substitute period-end shares outstanding. | SHARE_COUNT / shares | DURATION; `basis`, `scope`, `attribution`, share class | R; yes / yes; Recommended | S |
-| `operatingCashFlow` | Net cash provided by/used in operating activities for the period; preserve reported sign and cash-flow classification. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Essential | G |
+| `operatingCashFlow` | **Approved semantic definition:** Net cash provided by or used in operating activities for the reporting period, on the issuer's complete consolidated basis. Includes discontinued-operation amounts when they are included in the complete reported total; continuing/discontinued-only components remain separate and are not substitutes. Preserve the reported sign and applicable currency/unit exactly. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope`; actual filing period boundaries | R; yes / yes; Essential | G |
 | `capitalExpenditure` | Cash paid for property, plant and equipment under the reviewed SPDE capex definition; not all investing cash outflows. A canonical spend-magnitude value is positive only after an explicit, reviewed sign transformation; the raw reported value/sign remains unchanged. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, asset class if supported | R; yes / yes; Essential | S |
 | `investingCashFlow` | Net cash from investing activities; not a proxy for capex because acquisitions, investments and asset disposals may dominate. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Optional | G |
 | `financingCashFlow` | Net cash from financing activities, distinct from its components such as borrowing, repayment, dividends and repurchases. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope` | R; yes / yes; Optional | G |

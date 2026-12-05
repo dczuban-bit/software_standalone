@@ -1089,3 +1089,15 @@ After the Stage 1 review, the following metric semantics are approved for docume
 - `netIncomeAttributableToParent` means net income/loss attributable to the parent.
 
 These distinctions do not classify `NetIncomeLoss` universally as parent-attributable or `ProfitLoss` universally as total consolidated income. Every source concept remains a candidate until taxonomy definitions and actual filing presentation/context establish eligibility. `netSales` remains a candidate metric, not a production catalog key. No mapping, resolver, ranking, schema or database change is approved.
+
+The OCF semantic review is approved for documentation purposes:
+
+- Canonical OCF is the complete consolidated net cash provided by or used in operating activities for the reporting period under the applicable framework.
+- Discontinued-operation amounts remain in the canonical total when the complete reported total includes them. Continuing-operation-only or discontinued-operation-only facts are separate candidates and are not substitutes.
+- `us-gaap:NetCashProvidedByUsedInOperatingActivities` and `ifrs-full:CashFlowsFromUsedInOperatingActivities` remain candidates, not approved production mappings.
+- OCF is duration-based. Filing period boundaries control compatibility, and Apple/Walmart cumulative-YTD observations are not converted into quarters merely from `fp`.
+- Deriving a standalone quarter requires compatible issuer, consolidated scope, metric/source concept, currency/unit, fiscal-year start, boundaries, framework and dimensions, plus exact decimal arithmetic. Prefer an eligible reported standalone quarter.
+- Require verified monetary units and reporting currency from filing evidence, with source scaling and decimals preserved. No implicit FX conversion or incompatible-unit subtraction is permitted.
+- Preserve the reported OCF sign; no OCF sign transformation is authorized.
+
+This approval does not authorize mappings, ranking changes, parsers/resolvers, schema changes, database changes or implementation.
