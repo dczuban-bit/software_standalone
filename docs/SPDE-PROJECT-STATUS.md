@@ -1120,6 +1120,22 @@ Revenue Growth semantic review is approved for documentation purposes:
 
 This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
 
+Gross Profit semantic review is approved for documentation purposes:
+
+- Canonical definition: consolidated gross profit is revenue less direct costs of revenue in the issuer's applicable accounting presentation, before broader operating expenses.
+- A reported Gross Profit subtotal or a derived revenue-minus-cost-of-revenue amount may represent the metric only under the separately approved source or calculation rules.
+- Negative Gross Profit is valid.
+- Gross Profit is unavailable when the issuer's accounting presentation does not support a defensible, comparable gross-profit concept.
+- Conventional Gross Profit must not be assumed meaningful for banks, insurers or other financial institutions. It must not be manufactured to populate a score.
+- A reported subtotal requires verified economic meaning and consolidated scope. It may qualify outside a primary face statement when reliable filing evidence establishes its meaning, period and provenance. Source location alone does not determine eligibility.
+- Cost of Revenue requires separate semantic approval before any derived Gross Profit calculation. It is not a prerequisite for an independently verified reported subtotal.
+- Reported and derived revisions remain distinct; neither automatically supersedes the other.
+- Revenue and cost operands must have demonstrably equivalent continuing/discontinued-operation presentation scope. Complete consolidated scope may retain or exclude discontinued-operation amounts only as supported by comparable presentation.
+- Duration, fiscal-period, YTD, standalone-quarter, exact-decimal, sign, currency and provenance requirements remain in effect.
+- Source mappings, Cost of Revenue semantics, derived calculations, reported-versus-derived selection and Gross Margin remain deferred.
+
+This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
+
 Net Income Growth semantic review is approved for documentation purposes:
 
 - Canonical formula: `(current consolidated net income including NCI / prior comparable consolidated net income including NCI) - 1`.

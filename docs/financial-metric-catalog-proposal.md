@@ -279,6 +279,78 @@ Net Income Growth requires the same unambiguous two-period derived identity requ
 
 The existing normalized identity uses one `financialPeriodId`. The physical representation is unresolved and no schema or implementation design is approved.
 
+### 1.6 Approved Gross Profit semantic definition
+
+The following Gross Profit semantics are approved for documentation purposes. They do not approve source concepts, mappings, ranking, calculation implementation or a schema change.
+
+- **`grossProfit`:** The consolidated gross-profit amount for a reporting period, representing revenue less the direct costs of revenue included in the issuer's applicable accounting presentation, before broader operating expenses.
+- It may be sourced from an eligible reported gross-profit subtotal or derived from compatible, complete consolidated revenue and cost-of-revenue operands under separately approved source and calculation rules.
+- Negative Gross Profit is valid and must not be converted to zero or an absolute value.
+- Gross Profit is unavailable when the issuer's accounting presentation does not support a defensible, comparable gross-profit concept.
+- Do not assume conventional Gross Profit is meaningful for banks, insurers or other financial institutions. Do not manufacture Gross Profit to populate a scoring criterion.
+
+#### Reported source eligibility
+
+A reported Gross Profit subtotal requires verified economic meaning and consolidated scope.
+
+The subtotal does not have to appear on a primary face statement. It may qualify when reliable filing evidence establishes:
+
+- Economic meaning
+- Consolidated scope
+- Reporting period
+- Currency and unit
+- Source provenance
+- Accounting-framework and presentation compatibility
+
+Source location alone does not determine eligibility. Tag names and labels are candidate evidence only; they do not establish eligibility.
+
+Preserve the exact reported value and sign, source concept, filing accession/document, period, context, source observation version and any reviewed transformation or mapping provenance.
+
+#### Derived calculation boundary
+
+A derived Gross Profit amount requires separately approved:
+
+- Revenue semantics
+- Cost of Revenue semantics
+- Compatible complete operands
+- Currency/unit compatibility
+- Period and consolidated-scope compatibility
+- Accounting-framework comparability
+- Sign treatment
+- Exact decimal arithmetic
+
+The potential formula remains:
+
+`grossProfit = revenue - costOfRevenue`
+
+This formula is not an implementation approval.
+
+Cost of Revenue requires its own semantic approval before any derived Gross Profit calculation is authorized. It is not a prerequisite for an independently verified reported Gross Profit subtotal.
+
+Cost of Revenue's definition, eligible direct-cost concepts, completeness, sign normalization, industry treatment and IFRS/US-GAAP reconciliation remain unresolved.
+
+#### Reported and derived revisions
+
+Reported and derived Gross Profit revisions must remain distinct.
+
+- A reported subtotal requires verified meaning and scope.
+- A derived amount requires approved Revenue and Cost of Revenue operands.
+- Neither origin automatically supersedes the other.
+- Tag names, source priority or the existence of a formula do not establish eligibility or selection.
+- Reconciliation and selection remain deferred.
+
+#### Discontinued-operation and period scope
+
+Complete consolidated presentation does not automatically require discontinued operations to be included.
+
+The revenue and cost operands must have demonstrably equivalent presentation scope. If one operand is continuing-only or discontinued-only and the complete consolidated scope cannot be established, Gross Profit is unavailable.
+
+Gross Profit is a duration metric. Preserve actual annual and quarterly period boundaries and YTD values. YTD amounts must not be substituted for standalone quarters. A standalone quarter may be derived only under separately approved period rules.
+
+Preserve source currency, unit and sign. Do not mix currencies or units, perform implicit FX conversion or apply a blanket sign transformation. Use exact decimal arithmetic for approved derived calculations and preserve raw observations and complete operand provenance.
+
+Source mappings, Cost of Revenue semantics, derived calculations, reported-versus-derived selection, Gross Margin, scoring, ranking and implementation remain deferred.
+
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
@@ -587,7 +659,7 @@ The table includes proposed catalog entries for future consideration. A row expl
 |---|---|---|---|---|---|
 | `revenue` | **Approved semantic definition:** The issuer's reported consolidated top-line revenue for the reporting period, as defined by its applicable accounting framework and business model, excluding amounts separately presented that are not classified as revenue. Preserve net sales and total revenues as distinct concepts where reported. This does not exclude ordinary bank or insurer revenue. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Essential | G |
 | `costOfRevenue` | Direct costs associated with revenue; company presentation can say cost of sales/services and may classify costs by nature or function. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment`, `classification` | R; yes / yes; Recommended | S |
-| `grossProfit` | Revenue less cost of revenue only when that subtotal is reported or components have compatible scope and accounting basis. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R/D; yes / yes; Recommended | S |
+| `grossProfit` | **Approved semantic definition:** Consolidated gross-profit amount representing revenue less direct costs of revenue in the issuer's applicable accounting presentation, before broader operating expenses. It may use an eligible reported subtotal or separately approved compatible revenue/cost operands. Negative gross profit is valid; gross profit is unavailable when no defensible comparable concept exists. A reported subtotal may qualify outside primary statements based on verified meaning, scope, period and provenance. Cost of Revenue approval is not required for such independently verified reported evidence, but is required before derivation. | CURRENCY_AMOUNT / currency_amount | DURATION; consolidated `scope` | R/D; yes / yes; Recommended | S |
 | `sellingGeneralAdministrative` | Selling, general and administrative expense; exclude other operating expenses unless source definition explicitly includes them. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Optional | S |
 | `researchAndDevelopment` | Research and development expense, not capitalized development assets. Retain the source's expense-versus-capitalized distinction. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, optionally `segment` | R; yes / yes; Recommended | S |
 | `operatingExpenses` | A reported operating-expense subtotal only. Do not derive by summing a partial list of expense accounts. | CURRENCY_AMOUNT / currency_amount | DURATION; `scope`, `classification` | R; yes / yes; Recommended | U |
