@@ -1227,6 +1227,26 @@ Income Tax Expense semantic policy is approved for documentation purposes:
 This approval does not authorize source mappings, ranking changes, parsers/resolvers, schema changes, database changes, ingestion, scoring, valuation, tests or implementation.
 
 
+
+## Approved Depreciation and Amortization semantic policy
+
+The canonical `depreciationAndAmortization` policy is approved for documentation purposes only:
+
+- Canonical D&A is depreciation and amortization expense recognized in profit or loss for the reporting period under the applicable accounting framework and complete consolidated financial reporting presentation. Filing evidence must establish accounting meaning, recognition, period, scope, composition, currency, unit, scaling, sign and provenance.
+- Complete consolidated income-statement amounts and complete consolidated note disclosures may qualify. A cash-flow statement adjustment may qualify as evidence only when the issuer explicitly reconciles it to recognized P&L D&A and composition, period and scope are compatible; statement location alone does not determine eligibility.
+- Reported-only: do not estimate, allocate, reconstruct or infer D&A from embedded Cost of Revenue, Operating Expenses, occupancy, equipment, premises, technology, administrative or other expense categories; asset-balance movements; ratios; or unreconciled cash-flow adjustments. This prohibition applies equally to financial institutions.
+- Capitalized expenditure is not current-period D&A expense. Subsequent-period depreciation/amortization recognized in P&L may qualify in that subsequent period; never add the original capitalized amount again.
+- Depletion is not automatically included. Preserve issuer-defined combined D&A/depletion composition and disclose ambiguity. Intangible amortization may qualify when recognized in P&L.
+- Initial scope is complete consolidated. Parent-only, segment-only and partial observations do not substitute. Continuing-only and discontinued-only amounts remain distinct; do not combine them without issuer-established compatible scope, composition and period, and do not infer missing amounts.
+- Prefer a complete reported combined total. Aggregate separate components only when complete, mutually exclusive, compatible in recognition, scope, period, currency and unit, and reconciled/supported as components of the same total. Never double count a reported total and its components; preserve unreconciled discrepancies.
+- D&A is duration-based. Preserve annual, standalone-quarter and YTD periods. Future YTD subtraction requires evidence of equivalent composition/presentation and reporting basis, compatible consolidated scope, currency/unit, fiscal-year start and boundaries, and no material presentation change. Use exact decimal arithmetic, preserve provenance and prefer reported standalone quarters. TTM remains deferred and duration-based.
+- Preserve raw values, signs and precision. No implicit FX, blanket absolute values, typography-based sign inference or silent sign conversion.
+- Canonical D&A eligibility is separate from EBITDA operand eligibility. EBITDA additionally requires reconciliation to compatible Operating Income, matching issuer/scope/period/basis/currency/unit, a validated positive add-back magnitude and explicit auditable sign treatment.
+- SEC/IFRS concepts remain candidates. Future mapping review must examine formal definition, data type, period, unit/currency, dimensions/scope, component composition, P&L versus cash-flow meaning and actual filing evidence.
+- Deferred: source mappings, parser/resolver, schema/database, ingestion/normalization, automated aggregation, standalone-quarter derivation, TTM, cash-flow add-back substitution, EBITDA calculations/operand selection, CapEx relationships, Canadian SEDAR+, scoring, valuation and investment-decision use.
+
+This is semantic approval only. No source mapping, parser/resolver, schema, database, ingestion, calculation or implementation change is authorized.
+
 # 26. Proposed capability: Cross-Company, Cross-Sector & Indirect Impact Intelligence
 
 **Status:** Proposed future capability — not approved for implementation.
