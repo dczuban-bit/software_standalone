@@ -678,6 +678,139 @@ All SEC/IFRS source-concept mappings remain candidates. No mapping approval is p
 
 ## 2. Audit of the existing implementation
 
+
+### 1.10 Approved Depreciation and Amortization semantic definition
+
+The following Depreciation and Amortization semantics are approved for documentation purposes. They do not approve source concepts, mappings, component aggregation, sign normalization, derived calculations or implementation.
+
+- **`depreciationAndAmortization`:** Depreciation expense and amortization expense recognized by the issuer for the reporting period, as established by its applicable accounting framework and complete consolidated financial reporting presentation. It includes D&A costs that the issuer identifies and presents as depreciation and/or amortization expense, subject to verified scope, accounting treatment, period, currency, unit and provenance.
+
+The issuer's evidenced accounting presentation controls eligibility — consistent with the existing SPDE approach for Operating Income, Operating Expenses, and Cost of Revenue. A tag name, label, or list of predetermined asset categories does not by itself establish eligibility.
+
+#### Reported source eligibility
+
+A reported Depreciation and Amortization subtotal requires verified economic meaning and consolidated scope. It may qualify outside a primary face statement when reliable filing evidence establishes:
+
+- Economic meaning
+- Consolidated scope
+- Reporting period
+- Currency and unit
+- Source provenance
+- Accounting-framework and presentation compatibility
+
+Source location alone does not determine eligibility. Tag names and labels are candidate evidence only; they do not establish eligibility.
+
+Note-disclosed D&A is not inherently excluded. A complete issuer-reported note subtotal may qualify when filing evidence establishes that it represents a complete consolidated D&A expense measure for the reporting period. Partial, segment-only, asset-class-only, or otherwise incomplete note disclosures do not qualify as the canonical metric.
+
+Preserve the exact reported value and sign, source concept, filing accession/document, period, context, source observation version and any reviewed transformation or mapping provenance.
+
+#### Reported-only eligibility — no estimation or allocation
+
+Depreciation and Amortization may be canonical only when sourced from a complete issuer-reported consolidated D&A subtotal (income-statement line or note disclosure) whose meaning, scope, period, currency, unit and provenance are established by filing evidence. A tag name or label alone is insufficient.
+
+No estimation or allocation:
+
+- D&A embedded within Cost of Revenue or Operating Expenses line items may not be estimated or independently allocated from nature-of-expense categories.
+- No reconstruction of D&A from PP&E balance-sheet changes, intangible asset amortization schedules, or cash-flow add-backs.
+- Derivation of Depreciation and Amortization from other metrics is **not approved** and is deferred.
+
+#### Canonical eligibility versus EBITDA operand eligibility
+
+These are two separate questions:
+
+| Question | Standard |
+|---|---|
+| Canonical `depreciationAndAmortization` eligibility | Complete issuer-reported consolidated D&A expense, established by filing evidence. |
+| EBITDA operand eligibility | D&A must additionally be demonstrably included in, or explicitly reconciled to, the Operating Income presentation, and validated as a positive add-back magnitude relative to Operating Income. |
+
+Canonical eligibility does not imply EBITDA operand eligibility. A reported D&A fact may qualify as canonical `depreciationAndAmortization` while still failing EBITDA operand compatibility requirements. Conversely, EBITDA operand eligibility cannot be established without first establishing canonical D&A eligibility.
+
+#### Cash-flow-statement D&A add-back — separate evidence stream
+
+The cash-flow-statement D&A add-back (operating section non-cash reconciliation) is **distinct from** income-statement D&A expense:
+
+- Cash-flow-statement D&A add-back is **not automatically eligible** as canonical `depreciationAndAmortization`.
+- Cash-flow-statement D&A add-back is **not automatically suitable** as an EBITDA operand (per approved EBITDA policy).
+- Income-statement D&A expense is **not automatically interchangeable** with cash-flow-statement D&A add-back.
+- Each presentation must be independently evidenced. Reconciliation between the two, when available, is source evidence — not a basis for substituting one for the other.
+
+#### Capitalization versus subsequent expense recognition
+
+Depreciation or amortization **capitalized into the cost of an asset** (e.g., PP&E under construction, internally developed software capitalized during development) is **not recognized as current-period D&A expense**. It is added to the asset's carrying amount.
+
+Depreciation or amortization recognized as expense in a **subsequent period** may qualify as D&A for that subsequent period, subject to the canonical definition and filing evidence. The original capitalized amount must not be added again or used to reconstruct the subsequent expense.
+
+If the issuer separately discloses capitalized D&A, preserve it as separate evidence. Do not add capitalized D&A to reported D&A expense to construct a broader borrowing-cost measure.
+
+Any relationship between D&A expense, capitalized D&A, and CapEx remains deferred.
+
+#### Conventional businesses versus financial institutions
+
+For conventional non-financial businesses, D&A is generally an operating expense, typically included in Cost of Revenue or Operating Expenses depending on the asset's function. For banks, insurers and other financial institutions, D&A may be treated differently — some financial institutions present minimal D&A as operating expense, with most depreciation/amortization embedded in occupancy/equipment expense lines. Issuer-specific filing evidence is required.
+
+No convention-based assumptions: the metric definition does not change by issuer type, but eligibility and presentation evidence must be issuer-specific. Depreciation and Amortization must not be manufactured for issuers that do not report a comparable concept.
+
+No estimation from expense categories: Occupancy, equipment, premises, technology, and other operating expense categories must not be treated as D&A or used to estimate D&A unless the issuer separately identifies or reconciles the D&A component.
+
+#### Consolidated scope and discontinued-operation treatment
+
+Initial scope is consolidated only. Segment-only, parent-only, or continuing-operation-only facts do not automatically qualify as consolidated Depreciation and Amortization.
+
+Depreciation and Amortization must have equivalent discontinued-operation treatment across Operating Income, D&A, and (if present) reported EBITDA. Complete consolidated presentations may retain or exclude discontinued-operation amounts when equivalent scope is established; continuing-only or discontinued-only observations do not substitute for complete consolidated scope. Parent-only facts never qualify for consolidated scope.
+
+Diagnostics: Do not invent new error codes by analogy. Keep the existing distinction between known parent-only scope, continuing-only scope, unavailable context, and ambiguous context. Any new diagnostic requires separate approval.
+
+#### Reporting periods, YTD normalization and TTM classification
+
+`depreciationAndAmortization` is a DURATION metric. Preserve annual and standalone-quarter facts separately. YTD (cumulative) observations are cumulative, not standalone quarters. YTD values must not be substituted for standalone quarters.
+
+Standalone-quarter derivation (e.g., Q2 = YTD(6M) − YTD(3M)) is permitted only under the approved compatibility conditions:
+
+- Same issuer and metric.
+- **Matching D&A composition** (e.g., both include or both exclude depletion, both include or both exclude intangible amortization, as established by filing evidence).
+- **Matching presentation basis** (e.g., both are income-statement D&A expense, or both are note-disclosed D&A — not mixed).
+- **Matching reporting basis:** Matching labels and composition descriptions alone do not prove compatibility. Evidence is required that the two cumulative observations use the same underlying reporting basis, including any changes in accounting policy, classification, or disclosed components. If the issuer changes its D&A presentation between reporting periods, subtraction must be withheld unless comparability is established.
+- Compatible consolidated scope and dimensions.
+- Compatible source concept and accounting framework.
+- Same currency and unit.
+- Matching fiscal-year start and compatible reporting boundaries.
+- Exact decimal arithmetic.
+- Preserve both reported and derived observations. Prefer an eligible reported standalone quarter over a derived equivalent.
+
+TTM Depreciation and Amortization classification is deferred — approval of this definition does not authorize TTM calculation. TTM D&A is used as an operand in TTM EBITDA and net-debt-to-EBITDA ratios, which remain deferred.
+
+#### Currency, units and sign conventions
+
+Verified monetary currency and XBRL unit required (e.g., USD); currency established from filing evidence, not ticker/exchange/assumption. Preserve source scaling and decimals exactly. No implicit FX conversion; no mixing of currencies or incompatible units.
+
+Preserve exact raw source values and signs (sign convention PRESERVE_REPORTED_SIGN per catalog seed). An expense represented as negative in one filing and positive in another must not automatically be considered a semantic conflict. The sign and presentation basis need to be assessed against the underlying filing evidence.
+
+Any future sign transformation must be explicit, versioned, auditable, and retain the raw observation — no blanket `abs()` or typography-based inference.
+
+#### Compatibility with Operating Income for EBITDA
+
+Depreciation and Amortization and Operating Income must use **compatible accounting-framework definitions**. US-GAAP and IFRS operands must not be combined merely because labels appear equivalent; demonstrable semantic comparability is required.
+
+Depreciation and Amortization must be demonstrably included in, or explicitly reconciled to, the Operating Income presentation before it can be used in the standard EBITDA derivation.
+
+For conventional non-financial businesses, D&A is typically inside Operating Income (embedded in Cost of Revenue or Operating Expenses). For financial institutions, treatment varies by issuer — filing evidence required.
+
+Any future EBITDA calculation requires compatible periods, scope, dimensions, currency, units; explicit derivation rules; and separate approval. This review does not authorize any EBITDA calculation, coverage ratio, scoring weight, or valuation use.
+
+#### Source evidence and unresolved US-GAAP/IFRS differences
+
+US-GAAP candidate concepts: `us-gaap:DepreciationAndAmortization`, `us-gaap:DepreciationDepletionAndAmortization`, `us-gaap:DepreciationAndAmortizationExpense`, `us-gaap:AmortizationOfIntangibleAssets`, `us-gaap:DepreciationAndAmortizationExcludingDepletion` — may differ in included components such as depletion or intangible amortization only. IFRS: no current mapping. Candidate IFRS concepts (not proposed): `ifrs-full:DepreciationAndAmortizationExpense`, `ifrs-full:AmortizationOfIntangibleAssets`.
+
+A taxonomy concept's formal definition and data type must be examined before any future mapping proposal. A concept with a narrower component scope cannot populate the complete canonical D&A metric unless the issuer's filing establishes equivalence. No candidate concept should be selected simply because it is the closest available label.
+
+Depreciation and Amortization is not in the approved Stage 1 pilot cohort. No filing-level evidence for Depreciation and Amortization has been validated under this project.
+
+#### Deferred mappings, implementation, scoring and valuation
+
+All SEC/IFRS source-concept mappings remain candidates. No mapping approval is part of this semantic review. Parser/resolver implementation, source mapping code, schema or database changes, derivation of Depreciation and Amortization from other facts, cash-flow-statement D&A add-back as a metric or EBITDA operand, capitalized D&A relationships with CapEx, EBITDA calculation and implementation, interest-coverage ratios, net-debt-to-EBITDA ratios, scoring/valuation usage, Canadian SEDAR+ coverage, and TTM Depreciation and Amortization are all deferred.
+
+
+## 2. Audit of the existing implementation
 ### 2.1 Architecture and schema
 
 The existing models are in [schema.prisma](../apps/api/prisma/schema.prisma):
