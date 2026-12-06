@@ -1211,6 +1211,22 @@ The CapEx semantic review is approved for documentation purposes:
 
 This approval does not authorize mappings, ranking changes, parsers/resolvers, schema changes, database changes or implementation.
 
+
+Income Tax Expense semantic policy is approved for documentation purposes:
+
+- Canonical `incomeTaxExpense` is income tax expense or benefit recognized in profit or loss for the reporting period under the applicable accounting framework and complete consolidated financial reporting presentation.
+- Include current and deferred tax components only when recognized in profit or loss and included in the issuer's reported tax expense/benefit. Only taxes classified as income taxes under the applicable framework qualify; payroll, property, sales, excise, production-based and other non-income taxes are excluded unless specifically classified as income taxes.
+- Require a complete consolidated reported P&L tax amount. A qualifying note disclosure may establish the amount when its meaning and reconciliation to reported P&L tax are clear. Parent-only and segment-only facts are ineligible. Continuing-only observations remain separate and do not populate the complete consolidated metric by default.
+- Include discontinued-operation tax only when it forms part of the complete reported consolidated P&L tax result. Do not infer discontinued-operation tax from after-tax income/loss or combine incompatible continuing/discontinued amounts.
+- OCI and direct-equity tax are excluded. Do not combine tax recognized in different locations. Retain unusual/discrete items included in reported P&L tax expense/benefit; do not normalize or remove them.
+- Reported-only: no estimation or derivation from pretax income, effective/statutory tax rates, cash taxes, taxes payable, deferred-tax balances/movements, or the difference between pretax and net income. A reported total takes precedence over components. Aggregate current/deferred components only when complete, mutually exclusive, compatible and reconciled to the same total; never double count.
+- Verify accounting meaning, complete consolidated scope, period boundaries, P&L recognition, currency, unit, scaling, sign and provenance from filing evidence. Preserve raw values/signs and decimal precision. No implicit FX conversion, blanket absolute-value treatment, sign inference from typography, or expense/benefit conversion.
+- Effective tax rate is a separate ratio and remains deferred. Source concepts remain candidates; taxonomy tags or labels alone do not establish eligibility.
+- Deferred: source mappings, parser/resolver changes, schema/database/ingestion changes, scoring/valuation use, effective tax rate, normalized/adjusted/statutory tax expense, cash-tax metrics, separate current/deferred canonical metrics, tax reconciliation/discrete analytics, Canadian SEDAR+, TTM and standalone-quarter derivation. Any future standalone-quarter proposal must establish same issuer/metric, source equivalence, compatible consolidated dimensions, currency/unit, fiscal-year start and actual boundaries, reporting basis, discontinued-operation presentation, comparable reported composition, exact decimal arithmetic and preservation of reported versus derived observations; prefer an eligible reported standalone quarter.
+
+This approval does not authorize source mappings, ranking changes, parsers/resolvers, schema changes, database changes, ingestion, scoring, valuation, tests or implementation.
+
+
 # 26. Proposed capability: Cross-Company, Cross-Sector & Indirect Impact Intelligence
 
 **Status:** Proposed future capability — not approved for implementation.
