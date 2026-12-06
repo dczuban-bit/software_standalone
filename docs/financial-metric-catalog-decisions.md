@@ -95,6 +95,63 @@
 | Pretax Income — deferred | Source-provider and XBRL mappings, source selection, normalization, parser/resolver and implementation, scoring, valuation, coverage ratios, TTM calculations and downstream ratio eligibility remain deferred or separately governed. Standalone-quarter derivation remains deferred and is not authorized. Any future derivation proposal must establish same issuer and metric, source-concept equivalence, compatible consolidated dimensions, currency and unit, fiscal-year start and actual reporting boundaries, accounting/reporting-basis consistency, discontinued-operation presentation, comparable reported composition, exact decimal arithmetic, preservation of reported and derived observations, and preference for eligible issuer-reported standalone-quarter facts. Separate approval is required. |
 | Pretax Income — approval provenance | On 2026-12-06, the user submitted the consolidated `pretaxIncome` semantic definition for final approval. The Repository Engineer explicitly approved the definition in the conversation. The user subsequently authorized the documentation-only update, which the Repository Engineer completed. This approval applies only to the semantic policy and does not authorize source mappings, normalization, implementation or downstream calculations. |
 
+
+## 1.1 Approved EPS (`eps`) semantic definition
+
+**Status:** Final semantic approval granted by the user on 2026-12-06 after Architect review and independent Repository Engineer review. Documentation-only repository update authorized by the user on 2026-12-06.
+
+The canonical `eps` metric represents issuer-reported earnings or loss attributable to ordinary equity holders of the relevant issuer or parent entity, and, where applicable, the relevant ordinary share class, expressed per share for a reporting period. The numerator and denominator must reflect the applicable accounting framework. EPS is not net income, parent-attributable net income, or earnings divided by period-end shares outstanding. A separately disclosed numerator is not mandatory when issuer reporting establishes the required attribution and calculation basis.
+
+### Reporting entity, scope and canonical presentation
+
+- EPS must correspond to the issuer's complete financial reporting presentation, consolidated where the issuer presents consolidated financial statements. Parent-only and segment-only observations do not substitute for consolidated EPS. An issuer without subsidiaries or a consolidation requirement is assessed against its complete issuer-level presentation.
+- Reporting scope and numerator attribution are distinct. Consolidated net income including non-controlling interests (NCI) is not automatically the EPS numerator; parent-attributable net income is not automatically the EPS numerator either.
+- Basic EPS and diluted EPS are distinct canonical observations. For each basis, canonical total/complete-period EPS is the issuer-reported EPS for the complete earnings or loss presentation of the reporting entity and period. Eligibility does not depend on the issuer explicitly using the word “total.”
+- Continuing-operations and discontinued-operations EPS remain separate variants. They do not substitute for complete-period EPS. Preserve reported total and component observations independently; never add, subtract or otherwise reconstruct one from another.
+- Adjusted and non-GAAP EPS are separate measures, not canonical EPS. Preserve adjusted basic and adjusted diluted identity separately.
+
+### Numerator attribution and accounting treatment
+
+The reported calculation must reflect applicable treatment of NCI, preference-share dividends and other preference claims, different economic participation rights, participating securities and other allocations required by the accounting framework. Where participating-security allocation is required, issuer-reported EPS or sufficient issuer evidence establishing the allocation is required. SPDE must not independently calculate or reconstruct allocations or the numerator from net income, dividends, preference claims, securities or share counts.
+
+### Basic and diluted identity
+
+Basic and diluted EPS remain distinct even when reported values are numerically equal. Explicitly reported diluted EPS remains eligible when equal to basic EPS. Never copy basic EPS into a missing diluted observation, infer diluted EPS, or reconstruct it from share counts. Issuer-supported dilution or antidilution explanations may be retained as separate diagnostics and are not inferred from numerical equality.
+
+### Ordinary share classes and depositary receipts
+
+Preserve class-specific EPS where reported or required by the applicable framework, including distinctions arising from different economic participation rights. Different voting rights alone do not require separate observations when economic participation is identical. Where one common EPS is reported for multiple classes, retain one common observation and its stated applicability; do not duplicate it into class-specific observations or assume coverage of every class without evidence. Preserve uncertainty where class applicability is not established.
+
+ADR/depositary receipt EPS remains separately identifiable from underlying ordinary-share EPS unless issuer reporting establishes the relationship, underlying class, ratio and economic entitlements. Preserve receipt identity, ratio and per-receipt/per-share denomination where applicable. Numerical conversion alone does not establish semantic equivalence.
+
+### Reporting periods
+
+EPS is a duration metric. Preserve annual, issuer-reported standalone-quarter, YTD and other comparative period identities as reported. YTD is not a standalone quarter. Do not subtract cumulative EPS to manufacture a standalone quarter; EPS is not assumed additive across periods. Do not construct TTM EPS. Any standalone-quarter derivation, TTM construction or other period transformation requires a separate proposal and approval. Compatibility follows actual fiscal-period boundaries.
+
+### Restatements, revisions and retrospective share-unit adjustments
+
+Preserve the originally reported observation and every issuer-reported revision separately, linked with provenance, revision reason, publication date, original period, adjustment basis and source where available. The latest applicable issuer-presented revision may be selected for current assessment only when semantic identity is compatible. Identity includes reporting entity; complete financial reporting scope; reporting period and fiscal boundaries; accounting framework and presentation; ordinary share class and economic entitlement; basic/diluted basis; total, continuing, discontinued or adjusted-measure identity; and currency and per-share denomination compatibility. The latest revision means the latest issuer-presented revision of the same semantic observation, not the most recently retrieved source record. Never overwrite or delete original observations.
+
+For issuer-supported stock splits, reverse splits, bonus issues or similar retrospective adjustments, the underlying ordinary share class and economic entitlement must remain compatible. A changed per-share denomination does not automatically invalidate revision linkage when issuer reporting establishes the adjustment, effective date and relationship between original and revised observations. Preserve both values, denominations and provenance. Do not independently convert values or apply an assumed ratio. Such an issuer-supported revision may be the latest applicable observation without becoming a different underlying EPS measure. If revision reason, scope or identity is unclear, preserve it but do not silently supersede.
+
+### Signs, precision, currency, units and evidence
+
+Preserve reported sign, numerical precision and decimal places (including trailing precision where available), currency per share or receipt, denomination, unit/scaling, class applicability, period and accounting presentation. Negative EPS is valid. No automatic sign reversal, absolute value, implicit scaling, rounding or FX conversion is permitted. Different currencies or denominations are not directly comparable without separately approved conversion rules; the issuer-supported retrospective adjustment above is not permission for independent conversion.
+
+Issuer financial statements and notes are primary evidence. Earnings releases may qualify when they establish accounting basis, attribution, scope and semantic identity. Evidence must establish reporting entity/scope, period boundaries, basic/diluted basis, complete-period or variant presentation, applicable class, value/sign/precision/currency/denomination, accounting presentation and required allocation treatment. A similar label or matching number alone is insufficient. Where eligibility or identity is uncertain, do not silently normalize the observation into canonical EPS.
+
+### Prohibited derivations and related metrics
+
+Under the reported-only policy, do not calculate EPS from net income and shares; assume consolidated or parent-attributable income is the numerator; reconstruct preference or participating-security allocations; reconstruct diluted EPS; reconstruct total EPS from continuing/discontinued components; derive standalone-quarter EPS from YTD; construct TTM; independently split-adjust historical EPS; convert ADR EPS using a ratio alone; allocate common EPS to classes without evidence; or treat adjusted/non-GAAP EPS as canonical.
+
+EPS is distinct from Consolidated Net Income, Net Income Attributable to Parent, Pretax Income, weighted-average shares and period-end shares. Weighted-average shares participate in the issuer's calculation but are not EPS; period-end shares cannot replace them. Approval of EPS does not change any related metric, including `dilutedShareCountPremium`, which remains governed by its own semantic definition.
+
+### Approval boundary and provenance
+
+This approval covers only EPS meaning, identity, reporting scope, eligibility and preservation policy. It does **not** authorize SEC/XBRL/provider mappings, source selection, normalization or observation-selection implementation, parsers/resolvers/calculations, schema/database changes, weighted-average-share mapping or calculation, EPS growth, changes to `dilutedShareCountPremium`, scoring, valuation or downstream calculations. Those require separate review and authorization.
+
+**Approval provenance:** The user submitted the consolidated EPS definition for final review; the Architect and Repository Engineer independently reviewed it, including Findings A–F; the user granted final semantic approval on 2026-12-06. The user separately authorized this documentation-only update. No source mapping or implementation authorization is implied.
+
 ## 2. Component responsibilities
 
 These are architectural responsibilities for future implementation; no refactor is authorized by this document.
