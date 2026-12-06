@@ -1,7 +1,7 @@
 # SPDE — Project Status and Master Reference
 
 **Project:** Strategic Portfolio Decision Engine (SPDE)  
-**Status date:** December 3, 2026
+**Status date:** December 6, 2026
 **Project type:** Standalone investment analysis and portfolio decision-support application
 
 ---
