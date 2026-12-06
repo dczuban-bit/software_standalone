@@ -1,6 +1,6 @@
 # SPDE Financial Metric Catalog and Data Coverage Proposal
 
-**Status:** Proposal for review; no catalog, mapping, code, schema, or database changes are made by this document.
+**Status:** Documentation of the financial metric catalog and data coverage. Definitions explicitly marked approved are approved at the semantic/documentation level; source mappings, code, schema, and database changes require separate authorization.
 
 **Audit basis:** Repository source and project documentation inspected on December 6, 2026.
 
