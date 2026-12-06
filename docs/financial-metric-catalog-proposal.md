@@ -572,6 +572,111 @@ Qualifying reported evidence must preserve:
 
 Source mappings, component aggregation, nature-of-expense allocation, sign normalization, derivation, reported-versus-derived selection, Operating Income derivation, Gross Profit derivation, Gross Margin, scoring, ranking, valuation and implementation remain deferred.
 
+### 1.9 Approved Interest Expense semantic definition
+
+The following Interest Expense semantics are approved for documentation purposes. They do not approve source concepts, mappings, component aggregation, sign normalization, derived calculations or implementation.
+
+- **`interestExpense`:** Interest expense recognized by the issuer for the reporting period, as established by its applicable accounting framework and complete consolidated financial reporting presentation. It includes interest costs that the issuer identifies and presents as interest expense, subject to verified scope, accounting treatment, period, currency, unit and provenance. The metric does not assume that all financing costs, borrowing costs, lease-related costs or other expenses are necessarily included.
+
+The issuer's evidenced accounting presentation controls eligibility — consistent with the existing SPDE approach for Operating Income and Operating Expenses. A tag name, label, or list of predetermined financing instruments does not by itself establish eligibility.
+
+#### Reported source eligibility
+
+A reported Interest Expense subtotal requires verified economic meaning and consolidated scope. It may qualify outside a primary face statement when reliable filing evidence establishes:
+
+- Economic meaning
+- Consolidated scope
+- Reporting period
+- Currency and unit
+- Source provenance
+- Accounting-framework and presentation compatibility
+
+Source location alone does not determine eligibility. Tag names and labels are candidate evidence only; they do not establish eligibility.
+
+Preserve the exact reported value and sign, source concept, filing accession/document, period, context, source observation version and any reviewed transformation or mapping provenance.
+
+#### Gross versus net interest expense
+
+Canonical `interestExpense` is gross interest expense — interest recognized as expense, not reduced by interest income.
+
+| Presentation | Treatment |
+|---|---|
+| Gross interest expense reported separately | Potentially eligible, subject to scope and presentation evidence |
+| Interest income and interest expense reported separately | Interest expense may qualify independently |
+| Only net interest expense reported | Not eligible as gross interest expense |
+
+- A reported net-interest figure is not interchangeable with gross interest expense.
+- No gross amount may be reconstructed by adding interest income unless a separate derivation policy is approved.
+- A net figure may be preserved as source evidence, but cannot be assigned to `interestExpense` as though it were gross.
+- `interestIncome` is not a current catalog key and is not part of this metric.
+- No automatic netting of interest income against interest expense.
+
+#### Interest expense versus cash interest paid
+
+Interest expense (accrual, income statement / DURATION) and cash interest paid (cash-flow statement) are distinct measures. They may differ materially due to accrued but unpaid interest, capitalized interest, or payment timing. Cash interest paid is not a proxy for interest expense. Any future cash-interest-paid metric would need its own definition, key, mapping and approval.
+
+#### Lease interest and other financing components
+
+Lease-related interest is not automatically included in, or excluded from, canonical interest expense. Eligibility depends on the issuer's accounting framework and evidence establishing whether the reported interest expense includes the relevant lease-interest component. Lease interest must not be independently added to or removed from reported interest expense without an approved semantic and derivation policy.
+
+Other financing components (commitment fees, amortization of debt issuance costs, letter-of-credit fees, etc.) are not automatically included.
+
+#### Capitalized interest
+
+Interest capitalized into an asset is not included in current-period interest expense solely because it was incurred. Its subsequent accounting treatment does not authorize automatic inclusion in or adjustment of interest expense. If the issuer separately discloses capitalized interest, preserve it as separate evidence. Do not add capitalized interest to reported interest expense to construct a broader borrowing-cost measure.
+
+Any relationship between interest expense, capitalized interest, and CapEx remains deferred; CapEx itself excludes noncash additions and is separately defined.
+
+#### Conventional businesses versus financial institutions
+
+For conventional non-financial businesses, financing interest is generally outside Operating Income; interest expense is typically reported below operating profit (or in a separate financing section). For banks, insurers and other financial institutions, interest may be part of ordinary operations, and issuer-specific filing evidence is required to establish treatment.
+
+No convention-based assumptions: the metric definition does not change by issuer type, but eligibility and presentation evidence must be issuer-specific. Interest expense must not be manufactured for issuers that do not report a comparable concept.
+
+#### Consolidated scope and discontinued-operation treatment
+
+Initial scope is consolidated only. Segment-only, parent-only, or continuing-operation-only facts do not automatically qualify as consolidated interest expense.
+
+A continuing-operations presentation may qualify where filing evidence establishes that it represents the complete consolidated amount under the applicable reporting presentation and the approved scope policy. A fact explicitly limited to a subset of consolidated operations does not qualify as a substitute.
+
+Discontinued-operation treatment must be identified and comparable across periods. Continuing-operation-only or discontinued-operation-only observations are not substitutes unless comparability is separately established. Parent-only facts never qualify for consolidated scope.
+
+Diagnostics: Do not invent new error codes by analogy. Keep the existing distinction between known parent-only scope, continuing-only scope, unavailable context, and ambiguous context. Any new diagnostic requires separate approval.
+
+#### Reporting periods, YTD normalization and TTM classification
+
+`interestExpense` is a DURATION metric. Preserve annual and standalone-quarter facts separately. YTD (cumulative) observations are cumulative, not standalone quarters. YTD values must not be substituted for standalone quarters.
+
+Standalone-quarter derivation (e.g., Q2 = YTD(6M) − YTD(3M)) is permitted only under the approved compatibility conditions: same issuer and metric; compatible consolidated scope and dimensions; compatible source concept and accounting framework; same currency and unit; matching fiscal-year start and compatible reporting boundaries; exact decimal arithmetic. Preserve both reported and derived observations. Prefer an eligible reported standalone quarter over a derived equivalent.
+
+TTM interest expense classification is deferred — approval of this definition does not authorize TTM calculation. TTM interest coverage ratios and related derived metrics are deferred.
+
+#### Currency, units and sign conventions
+
+Verified monetary currency and XBRL unit required (e.g., USD); currency established from filing evidence, not ticker/exchange/assumption. Preserve source scaling and decimals exactly. No implicit FX conversion; no mixing of currencies or incompatible units.
+
+Preserve exact raw source values and signs (sign convention PRESERVE_REPORTED_SIGN per catalog seed). An expense represented as a negative value in one filing and a positive value in another must not automatically be considered a semantic conflict. The sign and presentation basis need to be assessed against the underlying filing evidence.
+
+Any future sign transformation must be explicit, versioned, auditable, and retain the raw observation — no blanket `abs()` or typography-based inference.
+
+#### Compatibility with Operating Income
+
+For conventional non-financial businesses, financing interest is generally outside Operating Income; interest expense is therefore typically not a component of operating profit and should not be double-counted if an operating bridge is later built from Gross Profit minus Operating Expenses. For financial institutions, interest may be inside operating profit per issuer-specific evidence.
+
+Any future interest-coverage calculation requires compatible periods, scope, currency, units; explicit derivation rules; and separate approval. This review does not authorize any coverage ratio, scoring weight, or valuation use.
+
+#### Source evidence and unresolved US-GAAP/IFRS differences
+
+US-GAAP candidate concepts: `us-gaap:InterestExpenseNonOperating`, `us-gaap:InterestAndDebtExpense` — may differ in included finance costs and presentation. IFRS: no current mapping. No IFRS interest-expense mapping is proposed or approved. The two US-GAAP candidates should not be treated as interchangeable merely because they both contain interest-related terminology.
+
+Interest expense is not in the approved Stage 1 pilot cohort. No filing-level evidence for interest expense has been validated under this project.
+
+#### Deferred mappings, implementation, scoring and valuation
+
+All SEC/IFRS source-concept mappings remain candidates. No mapping approval is part of this semantic review. Parser/resolver implementation, source mapping code, schema or database changes, derivation of interest expense from other facts, cash interest paid metric, interest income metric, net interest metric, lease-interest inclusion decision pending filing evidence, interest-coverage ratios, scoring/valuation usage, Canadian SEDAR+ coverage, and TTM interest expense are all deferred.
+
+
+## 2. Audit of the existing implementation
 ## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
