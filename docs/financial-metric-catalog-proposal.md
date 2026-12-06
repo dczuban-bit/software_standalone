@@ -677,7 +677,6 @@ All SEC/IFRS source-concept mappings remain candidates. No mapping approval is p
 
 
 ## 2. Audit of the existing implementation
-## 2. Audit of the existing implementation
 
 ### 2.1 Architecture and schema
 
