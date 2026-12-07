@@ -1224,6 +1224,25 @@ This approval does not authorize mappings, ranking changes, parsers/resolvers, s
 
 **Approval provenance:** On 2026-12-07, the Architect submitted Revision 2 following the Repository Engineer's independent reviews. Revision 2 resolved the identified CapEx sign/provenance, asymmetric quarterly derivation-authority, discontinued-operations compatibility and reported-versus-derived identity issues. The Repository Engineer found no substantive blockers and recommended final semantic approval. The user granted final semantic approval. No implementation or source-mapping work is authorized.
 
+## Approved Free Cash Flow Growth (`freeCashFlowGrowth`) semantic policy
+
+**Status:** Final semantic approval granted by the user on 2026-12-07 for Architect Revision 2. The Repository Engineer's final independent review found no substantive blockers; Findings A–G are resolved. This entry records semantic approval only.
+
+- **Canonical identity and dependency:** `freeCashFlowGrowth` is a derived percentage change based exclusively on two eligible canonical SPDE `freeCashFlow` observations. It is not issuer-reported growth or a substitute for the approved FCF measure. Both operands must independently satisfy the complete approved `freeCashFlow` policy.
+- **Formula:** `((current FCF - prior FCF) / abs(prior FCF)) × 100`. Prior-period FCF must be nonzero. Negative prior FCF is eligible; the denominator uses its absolute magnitude, so the result is change relative to the magnitude of the prior deficit, not conventional positive-base growth.
+- **Sign and zero handling:** Preserve an explicit classification for positive-to-positive, positive-to-zero, positive-to-negative reversal, negative-to-negative, negative-to-zero and negative-to-positive reversal. Zero current FCF is valid; zero prior FCF makes the percentage unavailable. Missing, incomplete or ineligible FCF is never treated as zero.
+- **Inherited FCF policy:** All approved FCF input, compatibility, derivation, CapEx transformation, provenance and period restrictions apply unchanged. Cumulative-only CapEx cannot support standalone-quarter FCF; no cumulative-to-standalone-quarter CapEx derivation is authorized.
+- **Pairwise compatibility:** In addition to independent operand eligibility, require demonstrable compatibility in issuer/reporting entity, reporting and consolidation scope, accounting/reporting basis, discontinued-operations treatment, currency, units/scaling and fiscal-period basis. Unknown, conflicting, unverified or incompatible dimensions make growth unavailable.
+- **Period comparisons:** Annual compares with the immediately preceding fiscal year; standalone quarterly compares with the corresponding quarter in the prior fiscal year. Require compatible fiscal identity, boundaries and duration, with affirmative evidence for unusual calendars or reporting-period changes. Exclude sequential-quarter, TTM, annual/quarterly, standalone/cumulative and incompatible-duration comparisons.
+- **Identity, provenance and revisions:** Preserve exact current/prior FCF observation and revision IDs, period identities and comparison relationship, all inherited OCF/CapEx and CapEx-transformation provenance, formula/calculation version, calculation precision and sign-transition classification. Distinct source pairs/revisions remain distinct. Preserve historical results tied to original operands; recalculations are separately identifiable and do not silently overwrite prior results.
+- **Interpretation and exclusions:** Use retained precision; display rounding does not overwrite calculation results. The metric is historical evidence, not a standalone measure of financial health or a forecast. No FCF reconstruction, alternative FCF substitution, FX conversion, unsupported normalization, estimation, forecast, sequential-quarter growth or TTM.
+  
+**Approval boundary:** Semantic approval only. No mappings, source selection, parsers/resolvers, normalization or observation selection, calculation code, tests, physical two-period identity/schema, database changes, scoring, valuation or downstream implementation is authorized.
+
+**Approval provenance:** On 2026-12-07, the Architect submitted Revision 2 addressing Repository Engineer Findings A–G. The Repository Engineer's final independent review found no substantive blockers. The user granted final semantic approval and separately authorized this documentation-only update. The approved dependency is `freeCashFlow`.
+
+
+
 
 ## Approved Income Tax Expense (`incomeTaxExpense`) semantic policy
 
