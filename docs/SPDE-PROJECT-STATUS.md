@@ -1179,25 +1179,21 @@ Gross Profit semantic review is approved for documentation purposes:
 
 This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
 
-Net Income Growth semantic review is approved for documentation purposes:
+Net Income Growth (netIncomeGrowth) semantic approval is recorded for Architect Revision 2, approved by the user on 2026-12-07 and independently reviewed by the Repository Engineer with no substantive blockers.
 
-- Canonical formula: `(current consolidated net income including NCI / prior comparable consolidated net income including NCI) - 1`.
-- Positive-prior/positive-current is calculated normally.
-- Positive-prior/zero-current is exactly `-100%` with `ZERO_CURRENT_NET_INCOME`.
-- Positive-prior/negative-current calculates the mathematical growth result and flags `PROFIT_TO_LOSS_TRANSITION`.
-- Negative-prior/positive-current has unavailable percentage growth and flags `LOSS_TO_PROFIT_TRANSITION`.
-- Negative-prior/negative-current has unavailable percentage growth and flags `CONTINUING_NET_LOSS`.
-- Negative-prior/zero-current has unavailable percentage growth and flags `LOSS_TO_ZERO_TRANSITION`.
-- Zero-prior net income has unavailable percentage growth and flags `ZERO_PRIOR_NET_INCOME`.
-- Both operands must be complete consolidated net income/loss including noncontrolling interests. Continuing-operation-only and discontinued-operation-only income are not substitutes.
-- A discontinued-operation presentation change does not automatically invalidate growth when complete consolidated scope remains demonstrably equivalent. Unresolved scope or comparability makes growth unavailable.
-- Annual YoY is primary, quarterly YoY is secondary and quarterly QoQ is supplementary. Actual period boundaries and equivalent fiscal-window compatibility must be preserved.
-- Diagnostic conditions are semantically approved, but canonical diagnostic identifiers and storage representation remain unresolved.
-- Absolute net-income change is explicitly deferred and is not part of `netIncomeGrowth`.
-- The metric requires both operand period IDs and both operand revision IDs, comparison basis, growth interpretation, formula identity/version and canonical dimensions.
-- The physical two-period derived identity and schema/implementation design remain unresolved.
+- **Canonical identity and dependency:** A derived percentage change between two eligible, comparable issuer-reported netIncome observations. It is SPDE-derived, not issuer-reported growth, and uses no alternative earnings measure. Both operands must independently satisfy the approved netIncome policy.
+- **Formula:** ((current net income - prior comparable net income) / prior comparable net income) × 100. The prior-period denominator must be strictly positive. Positive prior to positive, zero or negative current income is eligible; zero current is exactly −100%, and negative current preserves the mathematical result. Zero or negative prior income makes percentage growth ineligible. A genuine 0% result is distinct from missing or ineligible.
+- **Canonical scope and attribution:** Match issuer, reporting entity, verified scope, attribution, applicable discontinued-operations basis and comparable accounting/reporting basis, supported by evidence. Where consolidation applies, use complete consolidated total net income including NCI. Parent-attributable/common-shareholder or narrower income is not a substitute and cannot be mixed with consolidated total income. Issuer-level income is permitted where consolidation does not apply. Other attribution bases are permitted only where separately allowed by the approved netIncome policy and remain distinct. Unknown/unverified dimensions do not establish compatibility.
+- **Discontinued operations:** Both observations require the same applicable discontinued-operations basis. A presentation change is acceptable only when issuer evidence establishes a sufficiently comparable complete basis under the approved netIncome policy. Do not infer or reconstruct missing amounts from continuing/discontinued results, tax, pretax income or other components.
+- **Period comparisons:** Annual compares with the immediately preceding fiscal year; standalone quarterly compares with the corresponding fiscal quarter in the preceding fiscal year. Preserve actual dates, duration and fiscal position. Do not mix annual/quarterly, standalone/cumulative, incompatible durations, or fiscal/calendar periods based only on matching labels. Sequential quarterly growth, TTM, CAGR and ordinary YTD-to-standalone derivation are excluded. Assess 52-/53-week periods without silent normalization.
+- **Source-pair identity and revisions:** Each result retains the exact current- and prior-period netIncome observation identities and source/revision provenance, issuer/entity, scope/attribution, discontinued-operations basis, comparison type, period boundaries/durations, currency/units, formula version and calculation precision. Different eligible source pairs remain distinct. Preserve original and revised observations and results; no automatic latest-filing/revision preference is established.
+- **Currency, precision and evidence:** Both operands require the same reporting currency and compatible units. Use retained source precision; display rounding does not overwrite the calculation result. No FX conversion, estimation, unsupported reconstruction, alternative earnings measure or operand rounding.
+- **Related metrics and interpretation:** EPS, EBITDA, Adjusted EBITDA, Operating Income, tax and interest metrics remain distinct and cannot replace or reconstruct netIncome. Growth is historical accounting evidence, not a forecast or standalone assessment of operating performance or earnings quality.
+- **Deferred work:** Sequential quarterly growth, TTM, CAGR, forecasts, adjusted net income growth, absolute net-income change as a substitute, automated source selection, mappings, parsers, physical two-period schema/implementation, database changes, scoring, valuation and downstream calculations remain outside this approval.
 
-This semantic approval does not approve source mappings, ranking, calculation code, parsers, schemas, migrations, databases, tests or implementation.
+**Approval boundary:** This is semantic approval only. No source mappings, parsers, source selection, calculations, schema/database, tests, scoring, valuation or implementation changes are authorized.
+
+**Approval provenance:** On 2026-12-07, the user granted final semantic approval for Architect Revision 2, including Findings A–C, their resolutions and the attribution-variant clarification. The Repository Engineer's second independent review found no substantive blockers. The user separately authorized documentation-only updates to this status file and the financial metric catalog decisions document.
 
 The CapEx semantic review is approved for documentation purposes:
 
