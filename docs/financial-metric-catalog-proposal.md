@@ -1508,3 +1508,21 @@ The companion [decision record](./financial-metric-catalog-decisions.md) classif
 - [sec-import-routes.ts](../apps/api/src/routes/sec-import-routes.ts)
 - [seed.ts](../apps/api/src/seed.ts)
 
+## 13. Approved Batch 3 — Liquidity and balance-sheet foundations
+
+**Status (2026-12-08):** All eight metrics below received final user semantic approval under Architect Consolidated Semantic Revision 3 after three independent Repository Engineer review rounds. Classifications are unchanged. Their canonical definitions, evidence requirements, limitations and approval boundaries are recorded in section 39 of [financial-metric-catalog-decisions.md](./financial-metric-catalog-decisions.md).
+
+| Metric | Canonical key | Classification |
+|---|---|---|
+| Cash and Cash Equivalents | `cashAndEquivalents` | Core |
+| Short-Term Investments | `shortTermInvestments` | Supporting |
+| Accounts Receivable | `accountsReceivable` | Supporting |
+| Inventory | `inventory` | Supporting |
+| Current Assets | `currentAssets` | Core |
+| Current Liabilities | `currentLiabilities` | Core |
+| Borrowings | `debt` | Supporting |
+| Lease Liabilities | `leaseLiabilities` | Supporting |
+
+**Approved shared safeguards:** Reported-only canonical subtotals and carrying amounts; no reconstruction from partial components; explicit cash restriction and cash/investment separation; net receivables only, without gross-minus-allowance calculation; distinction between `debt` and `totalDebt`; separate lease-liability identity; no automatic component aggregation or double counting; preservation of original issuer classifications and immutable revision history. Existing working-capital, standard debt and net-debt decisions remain unchanged.
+
+**Governance:** Semantic approval is complete. This proposal and the companion decision record were updated under the user's separate documentation-only authorization on 2026-12-08. No source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation are authorized.
