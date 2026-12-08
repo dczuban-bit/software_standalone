@@ -1570,3 +1570,20 @@ That proposal should explain how indirect impacts could be identified, validated
 **Existing decisions preserved:** `workingCapital = currentAssets - currentLiabilities`; standard `totalDebt` excludes lease liabilities; standard `netDebt` subtracts only confirmed unrestricted cash and cash equivalents and excludes short-term investments by default.
 
 **Governance:** Semantic approval is complete. Documentation-only updates to the proposal, decision record and this project-status file were separately authorized by the user on 2026-12-08. No source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation are authorized. Those require separate review and explicit authorization.
+
+## 30. Approved Batch 4 — Liquidity and leverage
+
+**Status (2026-12-08):** All six metrics received final user semantic approval under Architect Consolidated Semantic Revision 4 following independent Repository Engineer review. The final review issue concerning Cash Ratio component overlap was resolved. Classifications are unchanged. Approved definitions and detailed safeguards are recorded in section 40 of `docs/financial-metric-catalog-decisions.md`.
+
+| Metric | Canonical key | Classification | Semantic status |
+|---|---|---|---|
+| Current Ratio | `currentRatio` | Core | Approved |
+| Quick Ratio | `quickRatio` | Core | Approved |
+| Cash Ratio | `cashRatio` | Supporting | Approved |
+| Net Debt | `netDebt` | Core | Approved |
+| Debt-to-Equity | `debtToEquity` | Supporting | Approved |
+| Net Debt-to-EBITDA | `netDebtToEbitda` | Supporting | Approved |
+
+**Key safeguards:** Complete reported balance-sheet subtotals; strict positive denominator requirements where applicable; no unsupported component reconstruction or proxy substitution; explicit cash restriction and short-term investment eligibility; cash/cash-equivalents counted once with evidence required before combining separately reported components; standard debt excludes lease liabilities and avoids current-maturity double counting; consolidated equity includes NCI; negative net debt is preserved. Net Debt-to-EBITDA requires positive eligible EBITDA and permits only the scoped, directly issuer-reported TTM EBITDA operand exception approved for this metric. A fiscal-year observation ending on the balance-sheet date is identified as a fiscal-year proxy, with actual duration and comparability limitation retained.
+
+**Governance:** Semantic approval is complete. The user separately authorized documentation-only updates to the proposal, decision record and this project-status file on 2026-12-08. This does not authorize source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation. Those remain unauthorized and require separate review and explicit authorization.
