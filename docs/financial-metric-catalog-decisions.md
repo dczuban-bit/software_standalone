@@ -301,6 +301,69 @@ Canonical EBITDA is an issuer-reported, sufficiently evidenced, unadjusted measu
 **Approval provenance:** On 2026-12-08, the Architect submitted Revision 3 after the Repository Engineer's independent reviews of Findings A–R. The fourth review approved Revision 3 with no substantive blockers. The user granted final semantic approval and separately authorized this documentation-only update to the financial metric catalog decisions and project status documents.
 
 
+## 37. Approved Batch 1 — Profitability and efficiency semantic policies
+
+**Status:** On 2026-12-08, the user granted final semantic approval to Architect Consolidated Revision 2 for all six metrics after two independent Repository Engineer reviews. The second review found no material blockers. This entry records the approved definitions and the separately authorized documentation-only update; it does not authorize implementation.
+
+### 37.1 Return on Assets (`returnOnAssets`) — Core
+
+- **Formula:** `ROA = Net Income / Average Total Assets × 100`, where average total assets is the arithmetic average of opening and closing consolidated total assets.
+- **Numerator and denominator:** Use approved consolidated `netIncome`, including NCI where applicable, and approved consolidated `totalAssets`. Both balance observations must be valid, positive and compatible. Do not substitute parent-attributable income, equity, invested capital or net assets; do not exclude recognized assets such as cash, goodwill or intangibles.
+- **Periods:** Annual periods use prior and current fiscal year-end balances. Quarterly periods use prior quarter-end and current quarter-end balances. Quarterly ROA is non-annualized. The earnings period and balance-sheet dates must align.
+- **Compatibility and events:** Establish compatible reporting entity, consolidation scope, accounting basis, currency/units, period and discontinued-operations treatment. Assess acquisitions, disposals, restructurings and consolidation-scope changes. Withhold if a material event makes the two-point average materially unrepresentative. No time-weighted, pro forma or estimated denominator.
+- **Identity:** ROA uses total assets and consolidated net income; it is distinct from ROIC, which uses invested operating capital and NOPAT, and from asset turnover.
+
+### 37.2 Return on Equity (`returnOnEquity`) — Supporting
+
+- **Formula:** `ROE = Net Income / Average Total Equity × 100`, where average total equity is the arithmetic average of opening and closing consolidated total equity.
+- **Numerator and denominator:** Use approved consolidated `netIncome`, including NCI where applicable, and issuer-reported consolidated `totalEquity`, including NCI. Do not substitute parent-attributable equity, market capitalization, per-share book value or invested capital. Do not reconstruct or adjust equity.
+- **Eligibility:** Opening equity, closing equity and average equity must each be positive. If either endpoint is zero or negative, or equity crosses zero, ROE is unavailable. A very small positive average remains mathematically eligible but is denominator-sensitive; no arbitrary cap or adjustment is permitted.
+- **Periods and events:** Annual and quarterly periods use the same two-point balance method as ROA; quarterly ROE is non-annualized. Material distributions, repurchases, acquisitions, disposals and restructurings require assessment; withhold if the average is materially unrepresentative. No time-weighted, pro forma or estimated denominator.
+- **Interpretation:** ROE is sensitive to leverage, repurchases, distributions and accumulated losses. It is not a direct shareholder return or a substitute for ROIC.
+
+### 37.3 Gross Margin (`grossMargin`) — Core
+
+- **Formula:** `Gross Margin = Gross Profit / Revenue × 100`.
+- **Inputs:** Use approved canonical `grossProfit` and `revenue` observations for the same issuer, reporting entity, consolidation scope, accounting basis, discontinued-operations treatment and period. Revenue must be positive. Negative gross profit and margin remain valid.
+- **Periods and restrictions:** Annual operands must cover the same fiscal year; quarterly operands must both be standalone observations for the same quarter. No YTD/standalone mixing, annualization, TTM, reconstruction or adjusted substitute.
+- **Applicability:** A business without a meaningful conventional gross-profit presentation is structurally not applicable. Missing gross profit is not zero and must not be reconstructed. Financial institutions and other atypical presentations require the approved gross-profit concept to be meaningful and evidenced.
+
+### 37.4 Operating Margin (`operatingMargin`) — Core
+
+- **Formula:** `Operating Margin = Operating Income / Revenue × 100`.
+- **Inputs:** Use approved canonical `operatingIncome` and `revenue` with compatible issuer, reporting entity, consolidation scope, accounting basis, discontinued-operations treatment and period. Revenue must be positive. Negative operating income and margins remain valid.
+- **Periods and restrictions:** Annual and standalone-quarter operands must match exactly in reporting period. No YTD/standalone mixing, annualization, TTM, reconstruction from incomplete expense components, or arbitrary reclassification of interest, tax or other expenses.
+- **Applicability:** Comparability depends on the issuer's approved operating-income presentation and business model. Financial institutions and unusual presentations are not automatically excluded, but no normalization may be invented to force comparability.
+
+### 37.5 Net Margin (`netMargin`) — Core
+
+- **Formula:** `Net Margin = Net Income / Revenue × 100`.
+- **Inputs:** Use approved consolidated `netIncome`, including NCI where applicable, and approved `revenue`. Revenue must be positive. Negative net income and margins remain valid. Preserve approved discontinued-operations treatment, unusual items and tax effects; no adjusted earnings or reconstruction.
+- **Compatibility:** Numerator and denominator must have compatible entity, consolidation and discontinued-operations scope, accounting basis and period. For example, consolidated net income including discontinued operations cannot be divided by continuing-operations-only revenue unless the approved observations establish compatible scope. Do not reconstruct discontinued-operation revenue.
+- **Periods:** Annual observations must cover the same fiscal year; quarterly observations must both be standalone quarters. No cumulative/YTD and standalone mixing, annualization or TTM.
+- **Interpretation:** Net margin includes financing, tax and other non-operating effects. Gross, operating and net margins are complementary but correlated and share a revenue denominator; they must not automatically be treated as three independent confirmations of profitability.
+
+### 37.6 Free Cash Flow Margin (`freeCashFlowMargin`) — Supporting
+
+- **Formula:** `FCF Margin = Free Cash Flow / Revenue × 100`.
+- **Inputs:** Use approved derived `freeCashFlow` and approved `revenue`; revenue must be positive. Negative FCF and margins remain valid. FCF retains the full approved definition, source, sign, provenance and period-eligibility requirements. No issuer-defined FCF substitute or unsupported adjustment.
+- **Compatibility and periods:** FCF and revenue must have compatible issuer, reporting entity, consolidation scope, discontinued-operations treatment, accounting/reporting basis and period. Annual operands must cover the same fiscal year; quarterly operands must both be standalone-quarter observations. Any standalone-quarter FCF derivation must independently satisfy the approved FCF policy. No YTD/standalone mixing, annualization or TTM.
+- **Lineage:** Preserve the FCF observation and its underlying operating cash flow and capital expenditure observations and revisions. If scope compatibility with revenue cannot be established, withhold the margin. This definition authorizes no additional discontinued-operations adjustment.
+- **Interpretation:** FCF margin may be volatile because of working-capital movements and investment cycles; negative FCF is not automatically evidence of poor business quality.
+
+### 37.7 Shared policy for all six metrics
+
+- **Scope compatibility:** Numerator and denominator must be compatible in reporting entity and consolidation scope, continuing/discontinued-operations treatment where applicable, accounting/reporting basis, reporting period and relevant balance-sheet dates, currency and units. If compatibility cannot be established from approved observations, the ratio is unavailable. No reconstruction or proxy may force compatibility.
+- **Two-point average reliability:** ROA and ROE use the specified opening/closing balances only. If a material event makes the average materially unrepresentative, withhold the ratio. No time-weighted, pro forma or estimated denominator.
+- **Provenance and revisions:** Preserve exact numerator and denominator observations and revisions; nested operand lineage for derived inputs; reporting periods and balance dates; entity/scope; accounting basis; currency/units; formula and metric-policy version; and any limitation or withholding reason. A changed operand produces a separately identifiable derived observation. Never overwrite historical results.
+- **Availability:** Distinguish (1) **Applicable — unavailable**, where the metric applies but eligible/compatible data are missing; (2) **Structurally not applicable**, where the metric does not meaningfully apply to the issuer's business model or reporting presentation; and (3) **Withheld**, where observations exist but material incompatibility or reliability concerns prevent calculation. Structural non-applicability is not poor performance or a zero score.
+- **Classification:** Core means necessary to SPDE's intended financial analysis where applicable, not universally available for every issuer. ROA, Gross Margin, Operating Margin and Net Margin are Core; ROE and FCF Margin are Supporting. This approval does not prescribe scoring weights or coverage treatment.
+- **General restrictions:** No silent operand substitution, unsupported reconstruction, incompatible-period mixing, hidden normalization or automatic investment interpretation. A high or low ratio does not itself establish a BUY or SELL decision.
+
+**Approval boundary:** Semantic approval and this documentation-only update do not authorize source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or downstream implementation. Each requires separate review and authorization.
+
+**Approval provenance:** The Architect submitted the six-metric technical package, including the recovered ROA proposal. The Repository Engineer completed two independent reviews; the first identified Findings A–E and the second found no remaining material blockers. On 2026-12-08, the user semantically approved all six Revision 2 definitions and classifications, then separately authorized this documentation-only update.
+
 ## 5. Phase 1 implementation gate
 
 Before a Phase 1 implementation begins:
