@@ -511,3 +511,57 @@ Before a Phase 1 implementation begins:
 - [ ] Exclude cross-metric calculations, TTM, ROIC implementation, segments, Canadian providers, scoring, valuation, forecasts and portfolio decisions.
 
 See section 10 of the [proposal](./financial-metric-catalog-proposal.md) for the bounded source metric list, period targets, SEC filing review gate, provenance, regression tests and exclusions.
+
+## 40. Approved Batch 4 — Liquidity and leverage semantic policies
+
+**Status (2026-12-08):** The user granted final semantic approval to all six metrics under Architect Consolidated Semantic Revision 4 after independent Repository Engineer review. Revision 4 resolved the final Cash Ratio component-overlap ambiguity. Classifications are unchanged. This section records the approved semantic policies and the separately authorized documentation-only update; it does not authorize implementation.
+
+### 40.1 Current Ratio (`currentRatio`) — Core
+
+**Formula:** `Current Ratio = Complete Reported Current Assets / Complete Reported Current Liabilities`.
+
+Use complete issuer-reported consolidated current-asset and current-liability subtotals for the same issuer/entity, reporting scope, reporting date, accounting basis, currency and units. Current liabilities must be strictly positive. Do not reconstruct either subtotal from components, substitute operating balances, or mix incompatible reporting dates/scopes. Preserve the issuer's original current/non-current classification and historical source/revision provenance. If either subtotal is incomplete, ambiguous or incompatible, the ratio is unavailable.
+
+### 40.2 Quick Ratio (`quickRatio`) — Core
+
+**Formula:** `Quick Ratio = Eligible Quick Assets / Complete Reported Current Liabilities`.
+
+Eligible quick assets comprise confirmed eligible unrestricted cash and cash equivalents, individually eligible short-term investments, and reported current net trade receivables. Receivables use the issuer-reported net carrying amount; do not reconstruct net receivables from gross amounts and allowances. Exclude restricted or indeterminately restricted cash, inventory, prepayments and unqualified other current assets. `currentAssets - inventory` is not an acceptable proxy.
+
+A potentially material component whose eligible amount cannot be established must not be silently omitted if that omission could materially affect the numerator; withhold the ratio. Missing, ambiguous or inseparable balances are never zero. No estimates, arbitrary haircuts or assumed eligibility. Current liabilities must be complete, compatible and strictly positive.
+
+### 40.3 Cash Ratio (`cashRatio`) — Supporting
+
+**Formula:** `Cash Ratio = Eligible Cash Resources / Complete Reported Current Liabilities`; eligible cash resources comprise eligible unrestricted cash and cash equivalents plus eligible short-term investments.
+
+Unrestricted cash and cash equivalents are counted once only. Where the source reports cash and cash equivalents as a combined balance, use that complete eligible balance without separately adding its cash-equivalent component. Separately reported components may be combined only when their identities are distinct, non-overlapping and supported by issuer evidence.
+
+Exclude restricted and indeterminately restricted cash. Short-term investments qualify only when liquidity, unrestricted availability and value stability are sufficiently established. If a potentially material balance has unresolved eligibility and omission could materially distort the numerator, withhold the ratio. Missing, ambiguous or inseparable balances are never zero. Current liabilities must be complete, compatible and strictly positive. Eligibility of short-term investments for this liquidity metric does not change their exclusion by default from standard Net Debt.
+
+### 40.4 Net Debt (`netDebt`) — Core
+
+**Formula:** `Net Debt = Standard Total Debt - Confirmed Unrestricted Cash and Cash Equivalents`.
+
+Use the approved standard `totalDebt` definition: interest-bearing borrowings, excluding lease liabilities and avoiding current-maturity double counting. Subtract only confirmed unrestricted cash and cash equivalents. Exclude restricted or indeterminately restricted cash. Short-term investments are excluded by default. Preserve negative net debt; do not floor it at zero. Do not reconstruct debt or cash from unsupported/incompatible components.
+
+### 40.5 Debt-to-Equity (`debtToEquity`) — Supporting
+
+**Formula:** `Debt-to-Equity = Standard Total Debt / Consolidated Total Equity`.
+
+Use standard total debt as defined above and consolidated total equity including noncontrolling interests, aligned to the same issuer/entity, reporting scope and measurement date. Equity must be positive; zero or negative equity makes the ratio unavailable. A small positive denominator remains mathematically eligible but requires a denominator-sensitivity warning; no arbitrary universal threshold, cap or adjustment is permitted.
+
+### 40.6 Net Debt-to-EBITDA (`netDebtToEbitda`) — Supporting
+
+**Formula:** `Net Debt-to-EBITDA = Net Debt / Eligible Positive EBITDA`.
+
+Use approved `netDebt` and the existing approved `ebitda` policy. EBITDA must be eligible and strictly positive. Zero, negative, missing or ineligible EBITDA makes the ratio unavailable. Negative net debt with positive EBITDA produces a valid negative multiple.
+
+**Narrow TTM exception:** Solely for the EBITDA operand of `netDebtToEbitda`, a directly issuer-reported TTM EBITDA observation may qualify under the explicitly approved exception to the general TTM EBITDA representation deferral. This does not authorize general TTM EBITDA representation, construction, period aggregation, provider calculations or changes to the approved `ebitda` definition. Preserve the exact issuer-reported observation, period boundaries, actual duration, composition, reporting scope and provenance. Provider-calculated, provider-aggregated or externally constructed TTM amounts are ineligible. Do not combine quarterly, annual or YTD observations to construct TTM for this metric.
+
+A fiscal-year EBITDA observation ending on the net-debt reporting date may qualify as a **fiscal-year proxy**, not exact TTM, subject to the approved EBITDA definition and provenance. Preserve the actual fiscal-period start/end dates, duration and fiscal-year identity, and disclose the comparability limitation. This applies to 52-week, 53-week and other fiscal durations; no silent normalization is permitted.
+
+**Shared compatibility and preservation:** All operands must have compatible issuer/entity, reporting scope, measurement date or period, accounting basis, currency and units as applicable. Preserve exact source observations/revisions, classifications, period boundaries/durations, formula/policy version, transformations and limitations. Missing or ambiguous components are not zero. No estimates, unsupported reconstruction, sign manipulation or hidden normalization.
+
+**Approval boundary:** Semantic approval only. Source mappings, provider selection, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation and downstream implementation remain unauthorized and require separate review and explicit authorization.
+
+**Approval provenance:** Architect Consolidated Semantic Revision 4 received final user semantic approval on 2026-12-08 after independent Repository Engineer review. The user separately authorized documentation-only updates to the proposal, decision record and project-status file.
