@@ -1526,3 +1526,22 @@ The companion [decision record](./financial-metric-catalog-decisions.md) classif
 **Approved shared safeguards:** Reported-only canonical subtotals and carrying amounts; no reconstruction from partial components; explicit cash restriction and cash/investment separation; net receivables only, without gross-minus-allowance calculation; distinction between `debt` and `totalDebt`; separate lease-liability identity; no automatic component aggregation or double counting; preservation of original issuer classifications and immutable revision history. Existing working-capital, standard debt and net-debt decisions remain unchanged.
 
 **Governance:** Semantic approval is complete. This proposal and the companion decision record were updated under the user's separate documentation-only authorization on 2026-12-08. No source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation are authorized.
+
+## 14. Approved Batch 4 — Liquidity and leverage
+
+**Status (2026-12-08):** All six metrics below received final user semantic approval under Architect Consolidated Semantic Revision 4 following independent Repository Engineer review. Their approved definitions, safeguards, limitations and provenance requirements are recorded in section 40 of [financial-metric-catalog-decisions.md](./financial-metric-catalog-decisions.md). Classifications are unchanged.
+
+| Metric | Canonical key | Classification | Semantic status |
+|---|---|---|---|
+| Current Ratio | `currentRatio` | Core | Approved |
+| Quick Ratio | `quickRatio` | Core | Approved |
+| Cash Ratio | `cashRatio` | Supporting | Approved |
+| Net Debt | `netDebt` | Core | Approved |
+| Debt-to-Equity | `debtToEquity` | Supporting | Approved |
+| Net Debt-to-EBITDA | `netDebtToEbitda` | Supporting | Approved |
+
+**Approved policy summary:** Current Ratio uses complete reported current assets/current liabilities. Quick Ratio uses confirmed eligible unrestricted cash and cash equivalents, individually eligible short-term investments and reported current net trade receivables; it excludes inventory and prepayments, prohibits `currentAssets - inventory` as a proxy, and requires a completeness safeguard for potentially material unresolved components. Cash Ratio counts eligible unrestricted cash resources once only: a reported combined cash-and-cash-equivalents balance is not supplemented by a separately reported component unless distinct non-overlap is evidenced. Restricted/indeterminate cash is excluded; short-term investments require demonstrated liquidity, unrestricted availability and value stability. Net Debt uses standard total debt less confirmed unrestricted cash and cash equivalents; lease liabilities and short-term investments remain excluded under the existing standard definitions. Debt-to-Equity uses consolidated total equity including NCI; non-positive equity makes the ratio unavailable, while a small positive denominator requires a sensitivity warning. Net Debt-to-EBITDA uses positive eligible EBITDA and includes only the narrowly approved exception for directly issuer-reported TTM EBITDA as this metric's operand; a fiscal-year observation ending on the reporting date may be used only as a clearly identified fiscal-year proxy, preserving actual period duration and provenance.
+
+**Existing decisions preserved:** Standard `totalDebt` excludes lease liabilities and avoids current-maturity double counting. Standard `netDebt` subtracts only confirmed unrestricted cash and cash equivalents; short-term investments remain excluded by default. The scoped TTM exception does not alter the general approved `ebitda` policy or authorize TTM construction.
+
+**Governance:** Semantic approval is complete. The user separately authorized this documentation-only update on 2026-12-08. No source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation are authorized. Those require separate review and explicit authorization.
