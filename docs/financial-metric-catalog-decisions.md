@@ -411,6 +411,89 @@ Canonical EBITDA is an issuer-reported, sufficiently evidenced, unadjusted measu
 
 **Approval provenance:** The Architect submitted Consolidated Semantic Revision 1 after the initial Repository Engineer review. The second independent review found no material blockers and recommended three precision clarifications: actual fiscal-period boundary/duration compatibility; EBITDA continuity assessment based only on issuer-reported evidence without implying SPDE reconciliation/reconstruction; and explicit ordinary-share versus depositary-receipt EPS identity protection. The user confirmed final semantic approval on 2026-12-08 and separately authorized this documentation-only update.
 
+
+## 39. Approved Batch 3 — Liquidity and balance-sheet foundations
+
+**Status (2026-12-08):** The user granted final semantic approval to all eight metrics under Architect Consolidated Semantic Revision 3 and separately authorized this documentation-only update. Three independent Repository Engineer review rounds found no remaining material semantic blockers. Classifications are unchanged.
+
+| Metric | Canonical key | Classification |
+|---|---|---|
+| Cash and Cash Equivalents | `cashAndEquivalents` | Core |
+| Short-Term Investments | `shortTermInvestments` | Supporting |
+| Accounts Receivable | `accountsReceivable` | Supporting |
+| Inventory | `inventory` | Supporting |
+| Current Assets | `currentAssets` | Core |
+| Current Liabilities | `currentLiabilities` | Core |
+| Borrowings | `debt` | Supporting |
+| Lease Liabilities | `leaseLiabilities` | Supporting |
+
+### 39.1 Cash and Cash Equivalents (`cashAndEquivalents`) — Core
+
+The canonical observation is the issuer-reported cash and cash-equivalents carrying amount at the reporting date, on a verified entity, scope, currency, unit and accounting basis. Preserve restriction status only as supported by reporting-date evidence:
+
+- Fully unrestricted balances may be eligible as unrestricted cash.
+- Fully restricted balances remain restricted.
+- Separately quantified restricted and unrestricted components remain distinct.
+- Mixed but inseparable balances retain the combined source evidence; unrestricted eligibility is indeterminate.
+- Unknown restriction status must never be treated as unrestricted.
+
+A combined cash, cash-equivalents and short-term-investment balance whose components cannot be separated is not assigned to either canonical metric. Preserve it as source evidence without duplicating it across metrics. No additional restriction-dimension value is created by this approval.
+
+### 39.2 Short-Term Investments (`shortTermInvestments`) — Supporting
+
+Use the issuer-reported short-term/current investment carrying amount with instrument identity, reporting date, entity/scope, currency, unit and classification evidence. Do not automatically treat investments as cash equivalents or unrestricted cash. If a reported balance combines cash/cash equivalents and short-term investments inseparably, retain it as unassigned source evidence; do not populate both metrics from the same amount. Short-term investments remain excluded by default from standard SPDE net debt.
+
+### 39.3 Accounts Receivable (`accountsReceivable`) — Supporting
+
+The canonical amount is the issuer-reported net carrying amount after recognized impairment allowances, with trade/non-trade identity and current/non-current classification retained where reported. A reported net carrying amount may qualify. A gross amount accompanied by a separately disclosed allowance is retained as evidence but must not be used to calculate a reconstructed net amount. A gross-only amount is not eligible as the canonical net metric. Ambiguous receivable scope or basis is withheld rather than inferred. Preserve source-reported classification and valuation provenance; do not impose an unsupported universal maturity dimension.
+
+### 39.4 Inventory (`inventory`) — Supporting
+
+Use the issuer-reported inventory carrying amount at the reporting date. Preserve the issuer's measurement/valuation basis, applicable accounting framework, inventory class and relevant note evidence where available. Do not reconstruct inventory from components, apply a generic valuation adjustment, or assume identical valuation methods across issuers/frameworks. If the reported carrying amount or its scope cannot be established, retain source evidence and withhold canonical assignment.
+
+### 39.5 Current Assets (`currentAssets`) — Core
+
+Use the complete issuer-reported current-assets subtotal at the reporting date. Do not reconstruct the subtotal by summing whichever individual current-asset components happen to be available, and do not substitute operating current assets or another partial grouping. Preserve entity, consolidation scope, currency, unit, accounting basis and reporting-date provenance. Components may be retained independently but their preservation does not authorize aggregation.
+
+### 39.6 Current Liabilities (`currentLiabilities`) — Core
+
+Use the complete issuer-reported current-liabilities subtotal at the reporting date. Do not reconstruct it from selected components or substitute operating current liabilities. Preserve the issuer's original reported current/non-current classification and its supporting reporting-date evidence. A subsequent restatement, correction or revised classification must be retained as a separate immutable observation revision; it must not overwrite the originally reported classification or historical record. Any comparison using revised classifications must retain the applicable revision provenance.
+
+### 39.7 Borrowings (`debt`) — Supporting
+
+This identity represents issuer-reported interest-bearing borrowings, distinct from the SPDE aggregate `totalDebt`. Preserve reported total borrowing balances, current and non-current components, and separately identified borrowing arrangements with their source identity, entity/scope, date and issuer-reported classification. A reported total and its components may coexist as source observations but are not automatically additive. Current maturities must not be double counted. Mixed debt/lease concepts qualify only when filing evidence reliably establishes the borrowing-only amount. Supplier finance and other financing categories are not silently included solely because they are described as financing.
+
+This definition does not create or calculate `totalDebt`. A reported total must meet the existing separately approved `totalDebt` definition and reconciliation requirements. Component selection, overlap resolution, aggregation and reconciliation remain outside this semantic approval.
+
+### 39.8 Lease Liabilities (`leaseLiabilities`) — Supporting
+
+Use a recognized lease-liability carrying amount at the reporting date. A note-disclosed amount may qualify even if it is not a standalone face-statement line, provided evidence establishes the recognized liability, carrying amount, matching entity/scope, accounting basis and currency, reporting date, and absence of overlap with another lease-liability observation. Undiscounted future minimum payments, contractual commitments and maturity schedules are not substitutes for the recognized carrying amount. Preserve IFRS and US-GAAP identities; do not assume quantitative or economic interchangeability. Lease liabilities remain separate from borrowings and excluded from standard `totalDebt`.
+
+### 39.9 Shared component, provenance and availability rules
+
+Preserving reported components or source evidence does not authorize aggregation, reconstruction, substitution or creation of a derived metric. In particular:
+
+- Current and non-current borrowing components do not automatically create `totalDebt`.
+- Gross receivables and allowances do not create net receivables.
+- A mixed cash balance does not become unrestricted through inference.
+- Individual current assets or liabilities do not reconstruct their reported subtotals.
+- Lease liabilities do not become borrowing components.
+
+For every eligible observation, retain the source fact and filing/note evidence, reporting entity and consolidation scope, reporting date, accounting framework/basis, currency and unit, source dimensions/classification, original value and sign, and immutable observation/revision provenance. Preserve original and revised source observations independently. Missing, incomplete, ambiguous or incompatible evidence makes the canonical observation unavailable or withheld as appropriate; it is never replaced with zero or an unsupported estimate.
+
+### 39.10 Existing decisions preserved and approval boundary
+
+This batch does not change the existing decisions that:
+
+- `workingCapital = currentAssets - currentLiabilities`, distinct from `operatingNetWorkingCapital`.
+- Standard `totalDebt` includes eligible interest-bearing borrowings and excludes lease liabilities.
+- Standard `netDebt` subtracts only confirmed unrestricted cash and cash equivalents; restricted cash and short-term investments are excluded by default.
+- Current borrowing maturities must not be double counted.
+
+**Approval boundary:** Semantic approval and this documentation-only update do not authorize source mappings, parsers/resolvers, calculations, tests, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or downstream implementation. Those require separate review and explicit authorization.
+
+**Approval provenance:** Architect Consolidated Semantic Revision 3 incorporated the final current-liability historical-classification safeguard after three independent Repository Engineer review rounds. The user granted final semantic approval and separately authorized documentation-only updates on 2026-12-08. No implementation authorization was granted.
+
 ## 5. Phase 1 implementation gate
 
 Before a Phase 1 implementation begins:
