@@ -1510,3 +1510,20 @@ When this capability becomes a development priority, inspect the existing news-a
 That proposal should explain how indirect impacts could be identified, validated, stored, updated and integrated into SPDE without introducing unsupported causal assumptions.
 
 **The central principle: SPDE should eventually analyze not only what news says about a company, but also what that news implies about the competitive and economic environment surrounding it.**
+
+## 27. Approved Batch 1 — Profitability and efficiency
+
+**Status (2026-12-08):** All six metrics in Architect Consolidated Revision 2 received final user semantic approval following two independent Repository Engineer reviews. The second review found no material blockers. Their approved definitions, classifications, limitations and shared availability/provenance requirements are recorded in section 37 of `docs/financial-metric-catalog-decisions.md`.
+
+| Metric | Classification | Semantic status |
+|---|---|---|
+| `returnOnAssets` | Core | Approved |
+| `returnOnEquity` | Supporting | Approved |
+| `grossMargin` | Core | Approved |
+| `operatingMargin` | Core | Approved |
+| `netMargin` | Core | Approved |
+| `freeCashFlowMargin` | Supporting | Approved |
+
+**Shared requirements:** Numerator/denominator scope and period compatibility; defensible two-point averages for ROA/ROE; complete direct and nested operand provenance; distinct applicable-unavailable, structurally-not-applicable and withheld outcomes; no unsupported reconstruction, proxy substitution or hidden normalization. Core classification does not mean universal applicability or automatic zero scoring when unavailable. Correlation among the three margin metrics must be considered in any separately authorized future scoring design.
+
+**Governance:** Semantic approval is complete. This update is documentation-only and separately authorized by the user on 2026-12-08. Documentation does not authorize source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation. Those remain unauthorized and require separate approval.
