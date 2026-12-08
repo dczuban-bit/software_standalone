@@ -1549,3 +1549,24 @@ That proposal should explain how indirect impacts could be identified, validated
 **Dependency and scoring boundary:** Supporting growth metrics are economically related and must not automatically count as independent confirmations. No scoring weights, correlation adjustments, coverage rules or confidence rules are changed.
 
 **Governance:** Semantic approval is complete. This update is documentation-only and separately authorized by the user on 2026-12-08. It does not authorize source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation. Those remain unauthorized and require separate approval.
+
+## 29. Approved Batch 3 — Liquidity and balance-sheet foundations
+
+**Status (2026-12-08):** All eight metrics received final user semantic approval under Architect Consolidated Semantic Revision 3 after three independent Repository Engineer review rounds. The third review confirmed that the four principal Revision 2 issues were resolved and accepted the final historical-provenance safeguard for `currentLiabilities`. Classifications remain unchanged.
+
+| Metric | Canonical key | Classification | Semantic status |
+|---|---|---|---|
+| Cash and Cash Equivalents | `cashAndEquivalents` | Core | Approved |
+| Short-Term Investments | `shortTermInvestments` | Supporting | Approved |
+| Accounts Receivable | `accountsReceivable` | Supporting | Approved |
+| Inventory | `inventory` | Supporting | Approved |
+| Current Assets | `currentAssets` | Core | Approved |
+| Current Liabilities | `currentLiabilities` | Core | Approved |
+| Borrowings | `debt` | Supporting | Approved |
+| Lease Liabilities | `leaseLiabilities` | Supporting | Approved |
+
+**Approved safeguards:** Complete reported current-asset/current-liability subtotals only; no reconstructed net receivables; explicit cash restriction and investment identity; borrowing identity distinct from `totalDebt`; lease liabilities separate and excluded from standard `totalDebt`; component preservation without implied aggregation; no current-maturity double counting; original issuer current/non-current classification and supporting reporting-date evidence retained, with later corrections/restatements represented as separate immutable revisions.
+
+**Existing decisions preserved:** `workingCapital = currentAssets - currentLiabilities`; standard `totalDebt` excludes lease liabilities; standard `netDebt` subtracts only confirmed unrestricted cash and cash equivalents and excludes short-term investments by default.
+
+**Governance:** Semantic approval is complete. Documentation-only updates to the proposal, decision record and this project-status file were separately authorized by the user on 2026-12-08. No source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation are authorized. Those require separate review and explicit authorization.
