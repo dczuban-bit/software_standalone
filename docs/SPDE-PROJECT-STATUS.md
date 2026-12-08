@@ -1527,3 +1527,25 @@ That proposal should explain how indirect impacts could be identified, validated
 **Shared requirements:** Numerator/denominator scope and period compatibility; defensible two-point averages for ROA/ROE; complete direct and nested operand provenance; distinct applicable-unavailable, structurally-not-applicable and withheld outcomes; no unsupported reconstruction, proxy substitution or hidden normalization. Core classification does not mean universal applicability or automatic zero scoring when unavailable. Correlation among the three margin metrics must be considered in any separately authorized future scoring design.
 
 **Governance:** Semantic approval is complete. This update is documentation-only and separately authorized by the user on 2026-12-08. Documentation does not authorize source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation. Those remain unauthorized and require separate approval.
+
+## 28. Approved Batch 2 — Growth and earnings progression
+
+**Status (2026-12-08):** Four new metrics received final user semantic approval after two independent Repository Engineer reviews. The approved definitions and limitations are recorded in section 38 of `docs/financial-metric-catalog-decisions.md`. `revenueGrowth` was already approved and remains unchanged; it was not reopened by Batch 2.
+
+| Metric | Classification | Semantic status |
+|---|---|---|
+| `revenueGrowth` | Core | Previously approved; unchanged |
+| `grossProfitGrowth` | Supporting | Approved |
+| `operatingIncomeGrowth` | Supporting | Approved |
+| `ebitdaGrowth` | Supporting | Approved |
+| `dilutedEpsGrowth` | Supporting | Approved |
+
+**Approved shared policy:** The four new metrics use conventional percentage change with a strictly positive prior-period baseline. A zero current value produces −100%; a negative current value preserves the mathematical result and is flagged as a transition into negative territory. Zero or negative prior values make conventional percentage growth unavailable. This rule does not modify the existing `revenueGrowth`, `netIncomeGrowth` or `freeCashFlowGrowth` policies.
+
+**Periods and comparability:** Annual YoY is primary; complete standalone-quarter YoY is secondary. Sequential QoQ, TTM, CAGR and forecasts are excluded. Actual fiscal-period boundaries and durations must be compatible. No unsupported YTD-to-quarter construction is permitted.
+
+**Approved clarifications:** EBITDA methodology continuity is assessed from issuer-reported definitions and evidence without SPDE reconstruction or reconciliation. Diluted EPS requires compatible ordinary-share identity and keeps depositary-receipt EPS distinct unless issuer evidence establishes the underlying class, ratio and economic entitlements. Issuer-supported retrospective corporate-action adjustments must preserve original/revised observations and provenance; no independent historical adjustment is permitted.
+
+**Dependency and scoring boundary:** Supporting growth metrics are economically related and must not automatically count as independent confirmations. No scoring weights, correlation adjustments, coverage rules or confidence rules are changed.
+
+**Governance:** Semantic approval is complete. This update is documentation-only and separately authorized by the user on 2026-12-08. It does not authorize source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation. Those remain unauthorized and require separate approval.
