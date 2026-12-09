@@ -565,3 +565,107 @@ A fiscal-year EBITDA observation ending on the net-debt reporting date may quali
 **Approval boundary:** Semantic approval only. Source mappings, provider selection, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation and downstream implementation remain unauthorized and require separate review and explicit authorization.
 
 **Approval provenance:** Architect Consolidated Semantic Revision 4 received final user semantic approval on 2026-12-08 after independent Repository Engineer review. The user separately authorized documentation-only updates to the proposal, decision record and project-status file.
+
+
+## 41. Approved Batch 5 — Capital efficiency and returns semantic policies
+
+**Status (2026-12-09):** The user granted final semantic approval under Batch 5 Consolidated Revision 1, incorporating Repository Engineer refinements R1–R4. The approval is metric-specific: Asset Turnover is approved; five metrics remain conditional; WACC is deferred. The seven classifications are unchanged. The approval does not resolve the six outstanding methodology dependencies listed below.
+
+| Metric | Canonical key | Classification | Semantic status |
+|---|---|---|---|
+| Asset Turnover | `assetTurnover` | Core | Approved |
+| Return on Capital Employed | `returnOnCapitalEmployed` | Supporting | Conditional |
+| Incremental ROIC | `incrementalReturnOnInvestedCapital` | Supporting | Conditional |
+| Reinvestment Rate | `reinvestmentRate` | Supporting | Conditional |
+| Weighted Average Cost of Capital | `weightedAverageCostOfCapital` | Supporting | Deferred |
+| Economic Value Added | `economicValueAdded` | Supporting | Conditional |
+| ROIC–WACC Spread | `roicWaccSpread` | Core | Conditional |
+
+### 41.1 Asset Turnover (`assetTurnover`) — Core — Approved
+
+**Conceptual formula:** `Revenue / Average Total Assets`.
+
+- Use eligible approved consolidated Revenue and complete issuer-reported Total Assets.
+- Average Total Assets uses the compatible opening and closing balances for the exact Revenue reporting period.
+- **Engineer refinement R1:** The opening and closing Total Assets must match the exact Revenue-period boundaries. When the preceding period-end supplies the opening balance, its date must match the Revenue period's start boundary. Preserve the actual balance dates.
+- Match issuer, reporting entity, consolidation scope, accounting basis, currency and units as applicable. Require a positive average-assets denominator.
+- Preserve the exact reporting-period start/end dates and duration. Annual and standalone-quarter results remain distinct. Do not silently annualize incomplete periods or construct unsupported standalone quarters.
+- Acquisitions, disposals, restructurings, material changes in business mix, and other events that impair opening/closing balance comparability require assessment and disclosure; withhold when a defensible comparison cannot be established.
+- Industry and business-model limitations must be disclosed. Asset Turnover uses Total Assets and is distinct from ROA, ROIC and ROCE.
+- Preserve exact source observations/revisions, period identities, transformations, formula/policy version and limitations.
+
+### 41.2 Return on Capital Employed (`returnOnCapitalEmployed`) — Supporting — Conditional
+
+**Proposed conceptual formula:** `Eligible EBIT / Average Capital Employed × 100`.
+
+- An issuer-reported `operatingIncome` observation is not automatically EBIT. It may qualify only when issuer evidence establishes that it represents the complete EBIT identity required by the selected Capital Employed basis.
+- **Engineer refinement R2:** An EBIT label alone is insufficient. Evidence must establish the complete EBIT identity and its compatibility with the selected capital-employed basis. Do not reconstruct EBIT or automatically reclassify interest.
+- Capital Employed is a separate methodology and must not be equated with approved Invested Capital. Candidate conventions are not interchangeable; no convention is approved by this decision.
+- The definition must resolve eligible operating and non-operating assets/liabilities, cash and financial investments, borrowings and leases, goodwill and intangibles, equity/NCI, opening/closing balance consistency, lease symmetry and treatment of financial institutions.
+- A positive, complete, period-compatible average denominator is required. Events affecting comparability require assessment.
+- **Outstanding dependency:** Capital Employed definition and eligible EBIT methodology remain unresolved. The formula and metric remain conditional; no production calculation convention is approved.
+
+### 41.3 Incremental ROIC (`incrementalReturnOnInvestedCapital`) — Supporting — Conditional
+
+**Proposed conceptual formula:** `ΔNOPAT / ΔInvested Capital × 100`.
+
+- Any future methodology must reuse the approved ROIC NOPAT and Invested Capital policies unchanged.
+- Define exact comparison periods, dates, flow-versus-stock relationship, denominator measurement convention, and whether the metric is annual-only.
+- A change in NOPAT is a difference between period flows, while a change in Invested Capital is a change in capital stock. Date compatibility alone does not establish that the ratio measures returns earned on capital deployed during the period.
+- Assess acquisitions, disposals, FX effects, impairments, restructurings, reclassifications, business-mix changes and other comparability effects. Define treatment of zero, negative or immaterial capital changes. A negative capital change is not automatically a conventional negative return.
+- If a defensible economic interpretation and measurement methodology cannot be established, rename or defer the metric rather than approving an ambiguous formula.
+- **Outstanding dependency:** Economically defensible alignment of NOPAT changes and Invested Capital changes remains unresolved. The metric remains conditional.
+
+### 41.4 Reinvestment Rate (`reinvestmentRate`) — Supporting — Conditional
+
+**Proposed conceptual formula:** `Net Capital Reinvestment / NOPAT × 100`.
+
+- Approved Capital Expenditure remains gross consolidated cash expenditure for PP&E under its existing policy. It must not be redefined as net CapEx; disposal proceeds and excluded asset categories remain excluded as already specified.
+- Operating Net Working Capital is not approved by this decision. Existing `workingCapital = currentAssets - currentLiabilities` is not a substitute for operating working capital.
+- Define eligible operating working-capital components, classification, completeness, signs, dates and balance-change calculation before combining them with CapEx. Do not assume gross CapEx plus a future operating-working-capital change is necessarily a complete reinvestment measure.
+- **Engineer refinement R3:** Preserve the original CapEx source observation, sign, transformation provenance and applicable policy version. Do not perform duplicate sign conversion or infer ambiguous signs.
+- Resolve acquisition/disposal effects, FX, reclassifications, lease and noncash additions, negative reinvestment, period alignment and the positive-NOPAT requirement. Do not silently combine organic and acquired investment.
+- **Outstanding dependency:** Operating Net Working Capital and a complete reinvestment methodology remain unresolved. The metric remains conditional.
+
+### 41.5 Weighted Average Cost of Capital (`weightedAverageCostOfCapital`) — Supporting — Deferred
+
+**Conceptual formula only:** `WACC = we × Ke + wd × Kd × (1 − T)`, subject to a separately approved methodology.
+
+- WACC is a model-derived estimate, not an issuer-reported financial-statement observation.
+- A separate methodology proposal must define capital-weight completeness, market/book/target weights, all relevant financing components, weight normalization, cost of equity inputs (including risk-free rate, equity risk premium and beta), cost of debt, tax treatment, geography, currency, measurement dates and source provenance.
+- It must define beta estimation, debt and lease scope, capital-structure changes, financial-institution applicability, uncertainty and rate/period conventions.
+- **Engineer refinement R4:** Explicitly resolve capital-weight treatment, other financing components, measurement-period conventions and capital-structure changes. The relationship between a point-in-time WACC estimate and the operating period to which it is applied must be specified.
+- Do not automatically substitute approved `incomeTaxExpense` or ROIC operating taxes for the WACC tax input; the tax methodology must be independently defined.
+- **Outstanding dependency:** WACC requires a separate methodology proposal, independent Engineer review and explicit user approval. It remains deferred; the conceptual formula is not an approved calculation specification.
+
+### 41.6 Economic Value Added (`economicValueAdded`) — Supporting — Conditional
+
+**Proposed conceptual formula:** `NOPAT − (Invested Capital × WACC)`.
+
+- Depends on approved NOPAT and Invested Capital definitions and a separately approved WACC methodology.
+- Define whether the capital charge uses opening or average Invested Capital and establish compatibility with the approved ROIC capital-base convention.
+- Align the WACC measurement basis with the NOPAT operating period. Define annual versus quarterly conventions and any duration adjustment; do not apply an annual rate to a shorter-period NOPAT without an approved convention.
+- Preserve currency, entity/scope, capital base, period boundaries, capital-structure changes, source provenance and WACC uncertainty.
+- The identity `(ROIC − WACC) × Average Invested Capital` is valid only where all operands use compatible conventions.
+- **Outstanding dependency:** Compatible capital base, WACC period basis and capital-charge convention remain unresolved. EVA remains conditional.
+
+### 41.7 ROIC–WACC Spread (`roicWaccSpread`) — Core — Conditional
+
+**Proposed conceptual formula:** `ROIC − WACC`, expressed in percentage points.
+
+- ROIC must follow the already approved ROIC policy without modification. In particular, approved standalone-quarter ROIC remains non-annualized.
+- Do not subtract an annual WACC from a non-annualized quarterly ROIC. A quarterly spread is unavailable unless an independently approved WACC methodology establishes a compatible quarterly measurement basis. An annual-only initial restriction may be considered in future methodology work but is not approved here.
+- Match entity, scope, currency, capital basis and measurement period. Preserve WACC uncertainty and the provenance of both operands.
+- A positive spread alone is not an automatic or unconditional claim of value creation.
+- **Outstanding dependency:** Compatible ROIC and WACC measurement periods and conventions remain unresolved. The metric remains conditional.
+
+### 41.8 Shared safeguards, dependencies and approval boundary
+
+- All previously approved metric policies remain unchanged. In particular, approved ROIC, Operating Income, EBITDA, CapEx, tax and balance-sheet policies are not reopened.
+- Capital Employed is not interchangeable with Invested Capital; Operating Income is not universally equivalent to EBIT; Operating Net Working Capital is not inferred from Working Capital; gross CapEx is not redefined.
+- Missing, ambiguous, incomplete or unapproved inputs are not zero and cannot be silently substituted. No unsupported reconstruction, proxy, annualization, sign manipulation, hidden normalization or unapproved period aggregation is permitted.
+- Preserve original observations, exact revisions, source and transformation lineage, reporting entity/scope, dates/durations, currency/units, formula and policy versions, limitations and withholding reasons.
+- The six outstanding methodology dependencies are: (1) ROCE capital-employed definition and eligible EBIT; (2) Incremental ROIC flow/stock economic alignment; (3) Reinvestment Rate operating working capital and complete reinvestment methodology; (4) separate WACC methodology; (5) EVA capital base, WACC period basis and capital-charge convention; and (6) ROIC–WACC compatible period conventions.
+- **Approval boundary:** Semantic approval only, with the metric-specific statuses above. This documentation does not authorize source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or downstream implementation. Those require separate review and explicit authorization.
+
+**Approval provenance:** The user accepted Batch 5 Consolidated Revision 1, including Engineer refinements R1–R4, as the governing semantic proposal; then granted final semantic approval on 2026-12-09. Asset Turnover was approved; the five conditional metrics and deferred WACC retain the qualifications above. The user separately authorized this documentation-only update on 2026-12-09.
