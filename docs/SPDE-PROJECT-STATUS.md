@@ -1587,3 +1587,26 @@ That proposal should explain how indirect impacts could be identified, validated
 **Key safeguards:** Complete reported balance-sheet subtotals; strict positive denominator requirements where applicable; no unsupported component reconstruction or proxy substitution; explicit cash restriction and short-term investment eligibility; cash/cash-equivalents counted once with evidence required before combining separately reported components; standard debt excludes lease liabilities and avoids current-maturity double counting; consolidated equity includes NCI; negative net debt is preserved. Net Debt-to-EBITDA requires positive eligible EBITDA and permits only the scoped, directly issuer-reported TTM EBITDA operand exception approved for this metric. A fiscal-year observation ending on the balance-sheet date is identified as a fiscal-year proxy, with actual duration and comparability limitation retained.
 
 **Governance:** Semantic approval is complete. The user separately authorized documentation-only updates to the proposal, decision record and this project-status file on 2026-12-08. This does not authorize source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation. Those remain unauthorized and require separate review and explicit authorization.
+
+
+## 31. Approved Batch 5 — Capital efficiency and returns
+
+**Status (2026-12-09):** The user granted final semantic approval under Batch 5 Consolidated Revision 1, including all four Repository Engineer refinements (R1–R4). Asset Turnover is approved; five metrics are conditional; WACC is deferred. Classifications remain unchanged. Detailed definitions and limitations are recorded in section 41 of `docs/financial-metric-catalog-decisions.md`.
+
+| Metric | Canonical key | Classification | Semantic status |
+|---|---|---|---|
+| Asset Turnover | `assetTurnover` | Core | Approved |
+| Return on Capital Employed | `returnOnCapitalEmployed` | Supporting | Conditional |
+| Incremental ROIC | `incrementalReturnOnInvestedCapital` | Supporting | Conditional |
+| Reinvestment Rate | `reinvestmentRate` | Supporting | Conditional |
+| Weighted Average Cost of Capital | `weightedAverageCostOfCapital` | Supporting | Deferred |
+| Economic Value Added | `economicValueAdded` | Supporting | Conditional |
+| ROIC–WACC Spread | `roicWaccSpread` | Core | Conditional |
+
+**Governing proposal:** Batch 5 Consolidated Revision 1, incorporating R1–R4, is the accepted governing semantic proposal. Asset Turnover requires exact Revenue-period opening and closing Total Assets boundaries. ROCE requires complete EBIT identity and compatibility with its separately defined Capital Employed basis. Reinvestment Rate preserves original CapEx sign and transformation lineage without duplicate conversion. WACC/EVA methodology must explicitly resolve capital weights, financing components, rate/period conventions, capital-structure changes and capital-charge duration.
+
+**Outstanding methodology dependencies:** (1) ROCE — Capital Employed definition and eligible EBIT; (2) Incremental ROIC — defensible economic alignment of NOPAT changes and Invested Capital changes; (3) Reinvestment Rate — Operating Net Working Capital and complete reinvestment methodology; (4) WACC — separate methodology proposal and approval; (5) EVA — compatible capital base, WACC period basis and capital-charge convention; and (6) ROIC–WACC Spread — compatible ROIC/WACC measurement periods and conventions.
+
+**Existing policy safeguards:** Previously approved metric policies remain unchanged. Capital Employed is not Invested Capital; Operating Income is not automatically EBIT; Operating Net Working Capital is not inferred from Working Capital; approved gross CapEx is not redefined as net CapEx. Approved quarterly ROIC remains non-annualized. Missing or ambiguous inputs are not zero, and unsupported reconstruction, proxies, annualization, sign manipulation, hidden normalization and unapproved period aggregation remain prohibited.
+
+**Governance:** Semantic approval is complete only to the extent of the metric-specific dispositions above. This documentation-only update was separately authorized by the user on 2026-12-09. No source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or implementation are authorized. Those require separate review and explicit authorization.
