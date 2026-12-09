@@ -1545,3 +1545,26 @@ The companion [decision record](./financial-metric-catalog-decisions.md) classif
 **Existing decisions preserved:** Standard `totalDebt` excludes lease liabilities and avoids current-maturity double counting. Standard `netDebt` subtracts only confirmed unrestricted cash and cash equivalents; short-term investments remain excluded by default. The scoped TTM exception does not alter the general approved `ebitda` policy or authorize TTM construction.
 
 **Governance:** Semantic approval is complete. The user separately authorized this documentation-only update on 2026-12-08. No source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, database/schema changes, ingestion, scoring, valuation or implementation are authorized. Those require separate review and explicit authorization.
+
+
+## 15. Approved Batch 5 — Capital efficiency and returns
+
+**Status (2026-12-09):** Batch 5 Consolidated Revision 1, including all four Repository Engineer refinements (R1–R4), received final user semantic approval. This is a metric-specific approval: Asset Turnover is approved; ROCE, Incremental ROIC, Reinvestment Rate, EVA and ROIC–WACC Spread are conditional; WACC is deferred pending a separate methodology proposal. The seven classifications remain unchanged. Detailed semantic qualifications are recorded in section 41 of `docs/financial-metric-catalog-decisions.md`.
+
+| Metric | Canonical key | Classification | Semantic status |
+|---|---|---|---|
+| Asset Turnover | `assetTurnover` | Core | Approved |
+| Return on Capital Employed | `returnOnCapitalEmployed` | Supporting | Conditional |
+| Incremental ROIC | `incrementalReturnOnInvestedCapital` | Supporting | Conditional |
+| Reinvestment Rate | `reinvestmentRate` | Supporting | Conditional |
+| Weighted Average Cost of Capital | `weightedAverageCostOfCapital` | Supporting | Deferred |
+| Economic Value Added | `economicValueAdded` | Supporting | Conditional |
+| ROIC–WACC Spread | `roicWaccSpread` | Core | Conditional |
+
+**Governing proposal and refinements:** Consolidated Revision 1 is the governing semantic proposal. R1 requires exact Revenue-period opening/closing Total Assets boundaries for Asset Turnover. R2 requires evidence of the complete EBIT identity and compatibility with the selected Capital Employed basis; an EBIT label alone is insufficient. R3 preserves original CapEx signs, transformation provenance and policy version, prohibits duplicate sign conversion, and forbids inference of ambiguous signs. R4 requires explicit WACC capital-weight and financing-component treatment, measurement-period conventions, capital-structure changes and EVA capital-charge duration.
+
+**Outstanding methodology dependencies:** ROCE still requires a Capital Employed definition and eligible EBIT methodology. Incremental ROIC requires a defensible economic relationship between NOPAT flow changes and Invested Capital stock changes. Reinvestment Rate requires an approved Operating Net Working Capital and complete reinvestment methodology; existing Working Capital and approved gross CapEx must not be substituted or redefined. WACC requires a separate methodology proposal and independent approval. EVA requires compatible capital-base, WACC-period and capital-charge conventions. ROIC–WACC Spread requires compatible ROIC/WACC measurement periods; approved quarterly ROIC remains non-annualized.
+
+**Safeguards:** All previously approved metric policies remain unchanged. Capital Employed is not Invested Capital; Operating Income is not automatically EBIT; Operating Net Working Capital is not inferred; gross CapEx is not net CapEx. Missing or ambiguous inputs are not zero. No unsupported reconstruction, proxy substitution, annualization, sign manipulation, hidden normalization or unapproved period aggregation is permitted.
+
+**Governance:** Final semantic approval is complete with the metric-specific statuses above. The user separately authorized this documentation-only update on 2026-12-09. No mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or implementation are authorized. Those require separate review and explicit authorization.
