@@ -569,13 +569,13 @@ A fiscal-year EBITDA observation ending on the net-debt reporting date may quali
 
 ## 41. Approved Batch 5 — Capital efficiency and returns semantic policies
 
-**Status (2026-12-09):** Final semantic approval is complete for Asset Turnover and Return on Capital Employed (ROCE). Four metrics remain conditional; WACC is deferred. The seven classifications are unchanged. Five Batch 5 methodology dependencies remain open; ROCE is no longer an outstanding dependency.
+**Status (2026-12-10):** Final semantic approval is complete for Asset Turnover, Return on Capital Employed (ROCE), and NOPAT Change-to-Invested Capital Change Ratio. Three metrics remain conditional; WACC is deferred. The seven classifications are unchanged. Four Batch 5 methodology dependencies remain open; ROCE is no longer an outstanding dependency.
 
 | Metric | Canonical key | Classification | Semantic status |
 |---|---|---|---|
 | Asset Turnover | `assetTurnover` | Core | Approved |
 | Return on Capital Employed | `returnOnCapitalEmployed` | Supporting | Approved |
-| Incremental ROIC | `incrementalReturnOnInvestedCapital` | Supporting | Conditional |
+| NOPAT Change-to-Invested Capital Change Ratio | `nopatChangeToInvestedCapitalChange` | Supporting | Approved |
 | Reinvestment Rate | `reinvestmentRate` | Supporting | Conditional |
 | Weighted Average Cost of Capital | `weightedAverageCostOfCapital` | Supporting | Deferred |
 | Economic Value Added | `economicValueAdded` | Supporting | Conditional |
@@ -612,16 +612,26 @@ A fiscal-year EBITDA observation ending on the net-debt reporting date may quali
 - **Withholding:** Withhold when required primary balance-sheet subtotals are incomplete or incompatible; complete equivalent representations have an unresolved discrepancy; opening, closing or average Capital Employed is zero or negative; EBIT identity/composition or financing/tax boundaries are ambiguous; material included assets have earnings excluded from EBIT and the mismatch is unresolved; numerator and denominator have incompatible periods, scope, currency or accounting basis; material events make the two-point average unrepresentative; or no defensible business-model relationship exists. Missing values are not zero and must not be silently estimated or reconstructed.
 - **Policy boundaries:** ROCE remains distinct from ROIC. This approval does not modify approved ROIC, Operating Income or Income Tax Expense policies. Preserve source observations/revisions, actual balance dates, composition and reconciliation evidence, transformations, formula/policy version, limitations and withholding reasons. Semantic approval does not authorize mappings, calculations, tests, schema/database changes, scoring, valuation or implementation.
 
-### 41.3 Incremental ROIC (`incrementalReturnOnInvestedCapital`) — Supporting — Conditional
+### 41.3 NOPAT Change-to-Invested Capital Change Ratio (`nopatChangeToInvestedCapitalChange`) — Supporting — Approved
 
-**Proposed conceptual formula:** `ΔNOPAT / ΔInvested Capital × 100`.
+**Approved formula (annual-only):**
 
-- Any future methodology must reuse the approved ROIC NOPAT and Invested Capital policies unchanged.
-- Define exact comparison periods, dates, flow-versus-stock relationship, denominator measurement convention, and whether the metric is annual-only.
-- A change in NOPAT is a difference between period flows, while a change in Invested Capital is a change in capital stock. Date compatibility alone does not establish that the ratio measures returns earned on capital deployed during the period.
-- Assess acquisitions, disposals, FX effects, impairments, restructurings, reclassifications, business-mix changes and other comparability effects. Define treatment of zero, negative or immaterial capital changes. A negative capital change is not automatically a conventional negative return.
-- If a defensible economic interpretation and measurement methodology cannot be established, rename or defer the metric rather than approving an ambiguous formula.
-- **Outstanding dependency:** Economically defensible alignment of NOPAT changes and Invested Capital changes remains unresolved. The metric remains conditional.
+`ΔNOPAT = NOPAT_t − NOPAT_{t−1}`
+
+`ΔInvested Capital = Closing Invested Capital_t − Closing Invested Capital_{t−1}`
+
+`NOPAT Change-to-Invested Capital Change Ratio = (ΔNOPAT / ΔInvested Capital) × 100`
+
+- **Approved operand policies remain unchanged:** Each NOPAT operand must independently qualify under the approved ROIC NOPAT policy, and each closing Invested Capital operand must independently qualify under the approved ROIC Invested Capital policy. This approval does not redefine either operand or modify approved ROIC.
+- **Meaning of the denominator:** The denominator is the net change between actual closing Invested Capital balances at two consecutive fiscal-year ends. It is a change in the reported capital-stock balance, not gross CapEx, net investment, capital deployed during the year, organic investment, newly invested capital or a measure of investment activity. The ratio is a descriptive change-based capital-efficiency indicator; it is not a realized incremental return, marginal return or return earned on newly deployed capital.
+- **Annual-only eligibility:** Compare two consecutive complete fiscal years. Use each full-year NOPAT and the actual closing Invested Capital balance at each corresponding fiscal-year end. Require compatible fiscal-year durations/reporting calendars, issuer and consolidated reporting scope, accounting basis, currency and units. Preserve actual period and balance dates. Quarterly, YTD, TTM, partial-year, annualized and other period constructions are excluded.
+- **NOPAT change:** Positive, zero and negative NOPAT changes are eligible when both NOPAT operands independently qualify and are comparable. Preserve the direction and magnitude of both ΔNOPAT and ΔInvested Capital. A zero NOPAT change produces a zero numerator; it is not missing data. Interpret the two changes together without inferring causation, operating quality or investment returns.
+- **Denominator eligibility:** A positive ΔInvested Capital is potentially eligible, subject to all other requirements and interpretability. A zero change makes the ratio undefined and must be withheld. A negative change represents net capital-stock contraction, not a conventional negative return; withhold the ratio and disclose the contraction separately. A very small positive change requires assessment using underlying source precision, including precision and rounding limitations; do not use rounded display values or impose an arbitrary minimum threshold.
+- **Acquisitions, disposals and scope changes:** These events do not automatically invalidate a comparison, but require evidence that NOPAT and closing Invested Capital represent sufficiently matched issuer, operating and capital scope across both fiscal years. A partial-year contribution from an acquired operation paired with its full closing capital may distort the ratio. Do not create pro forma results, estimate acquired or disposed NOPAT, use acquisition consideration as a proxy, or make unsupported operand adjustments. Withhold when scope compatibility cannot be established or the comparison is misleading.
+- **Non-organic and other capital movements:** Identify and assess material FX effects, impairments/write-downs, reclassifications, accounting changes, restructuring-related movements and other non-organic changes where evidence is available. Identified and sufficiently quantified movements may be disclosed without adjustment when the reported ratio remains interpretable. Withhold when a material movement's effect cannot be established sufficiently or makes the ratio misleading or uninterpretable. Do not adjust or reconstruct reported operands to remove such movements. An impairment-driven decline in Invested Capital is not evidence of productive capital release.
+- **Interpretation limits:** The ratio does not establish that changes in Invested Capital caused changes in NOPAT. It is not a realized return, return on newly deployed capital, project or acquisition return, marginal next-dollar return, proof of value creation/destruction, or substitute for ROIC. No conclusions about WACC, EVA or ROIC–WACC spread follow from this metric. Reinvestment Rate remains a separate metric.
+- **Availability and confidence:** Eligibility requires valid operands, annual-period compatibility, matched scope and a positive denominator. Comparability and interpretability limitations must be disclosed; withhold where a defensible interpretation cannot be established. No new numeric confidence scale is introduced without separate calibration.
+- **Provenance and preservation:** Preserve exact NOPAT and closing Invested Capital observations and revisions; issuer/reporting entity and consolidated scope; fiscal-year identifiers, start/end dates and actual closing-balance dates; accounting basis, currency and units; source and transformation lineage; formula/policy version; identified transaction and other movement evidence; limitations; and any withholding reason. Retain source precision; display rounding must not overwrite operand or calculation precision.
 
 ### 41.4 Reinvestment Rate (`reinvestmentRate`) — Supporting — Conditional
 
@@ -672,7 +682,7 @@ A fiscal-year EBITDA observation ending on the net-debt reporting date may quali
 - Capital Employed is not interchangeable with Invested Capital; Operating Income is not universally equivalent to EBIT; Operating Net Working Capital is not inferred from Working Capital; gross CapEx is not redefined.
 - Missing, ambiguous, incomplete or unapproved inputs are not zero and cannot be silently substituted. No unsupported reconstruction, proxy, annualization, sign manipulation, hidden normalization or unapproved period aggregation is permitted.
 - Preserve original observations, exact revisions, source and transformation lineage, reporting entity/scope, dates/durations, currency/units, formula and policy versions, limitations and withholding reasons.
-- The five outstanding methodology dependencies are: (1) Incremental ROIC flow/stock economic alignment; (2) Reinvestment Rate operating working capital and complete reinvestment methodology; (3) separate WACC methodology; (4) EVA capital base, WACC period basis and capital-charge convention; and (5) ROIC–WACC compatible period conventions.
+- The four outstanding methodology dependencies are: (1) Reinvestment Rate operating working capital and complete reinvestment methodology; (2) separate WACC methodology; (3) EVA capital base, WACC period basis and capital-charge convention; and (4) ROIC–WACC compatible period conventions.
 - **Approval boundary:** Semantic approval only, with the metric-specific statuses above. This documentation does not authorize source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or downstream implementation. Those require separate review and explicit authorization.
 
-**Approval provenance:** The user accepted Batch 5 Consolidated Revision 1, including Engineer refinements R1–R4, as the governing semantic proposal; then granted final semantic approval on 2026-12-09. Asset Turnover and ROCE are approved; four conditional metrics and deferred WACC retain the qualifications above. The user separately authorized this documentation-only update on 2026-12-09.
+**Approval provenance:** The user gave final semantic approval to Architect Revision 3 of the NOPAT Change-to-Invested Capital Change Ratio on 2026-12-10 following independent Repository Engineer review, and separately authorized documentation-only updates to the three governing documents. Asset Turnover, ROCE and the NOPAT Change-to-Invested Capital Change Ratio are approved; three conditional metrics and deferred WACC retain the qualifications above.
