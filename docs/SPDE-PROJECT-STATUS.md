@@ -1591,21 +1591,21 @@ That proposal should explain how indirect impacts could be identified, validated
 
 ## 31. Approved Batch 5 — Capital efficiency and returns
 
-**Status (2026-12-09):** Final semantic approval is complete for Asset Turnover and Return on Capital Employed (ROCE). Four metrics remain conditional; WACC is deferred. Classifications remain unchanged. ROCE Methodology Proposal Revision 3 is approved; documentation-only updates to the three authorized files are pending commit and verification. Detailed definitions and limitations are recorded in section 41 of `docs/financial-metric-catalog-decisions.md`.
+**Status (2026-12-10):** Final semantic approval is complete for Asset Turnover, Return on Capital Employed (ROCE), and NOPAT Change-to-Invested Capital Change Ratio. Three metrics remain conditional; WACC is deferred. Classifications remain unchanged. ROCE Methodology Proposal Revision 3 is approved; documentation-only updates to the three authorized files are pending commit and verification. The NOPAT Change-to-Invested Capital Change Ratio is approved under Architect Revision 3. Detailed definitions and limitations are recorded in section 41 of `docs/financial-metric-catalog-decisions.md`.
 
 | Metric | Canonical key | Classification | Semantic status |
 |---|---|---|---|
 | Asset Turnover | `assetTurnover` | Core | Approved |
 | Return on Capital Employed | `returnOnCapitalEmployed` | Supporting | Approved |
-| Incremental ROIC | `incrementalReturnOnInvestedCapital` | Supporting | Conditional |
+| NOPAT Change-to-Invested Capital Change Ratio | `nopatChangeToInvestedCapitalChange` | Supporting | Approved |
 | Reinvestment Rate | `reinvestmentRate` | Supporting | Conditional |
 | Weighted Average Cost of Capital | `weightedAverageCostOfCapital` | Supporting | Deferred |
 | Economic Value Added | `economicValueAdded` | Supporting | Conditional |
 | ROIC–WACC Spread | `roicWaccSpread` | Core | Conditional |
 
-**Governing proposal:** Batch 5 Consolidated Revision 1, incorporating R1–R4, remains the accepted governing proposal for the other Batch 5 metrics. Asset Turnover requires exact Revenue-period opening and closing Total Assets boundaries. ROCE is governed by final approved Methodology Proposal Revision 3, which defines broad residual Capital Employed, eligible EBIT, non-operating asset/earnings compatibility, exact period boundaries and withholding conditions. Reinvestment Rate preserves original CapEx sign and transformation lineage without duplicate conversion. WACC/EVA methodology must explicitly resolve capital weights, financing components, rate/period conventions, capital-structure changes and capital-charge duration.
+**Governing proposal:** Batch 5 Consolidated Revision 1, incorporating R1–R4, remains the accepted governing proposal for the other Batch 5 metrics. Asset Turnover requires exact Revenue-period opening and closing Total Assets boundaries. ROCE is governed by final approved Methodology Proposal Revision 3, which defines broad residual Capital Employed, eligible EBIT, non-operating asset/earnings compatibility, exact period boundaries and withholding conditions. NOPAT Change-to-Invested Capital Change Ratio is governed by approved Architect Revision 3: annual-only ΔNOPAT divided by the change in actual closing Invested Capital; the denominator is net capital-stock change, not capital deployed, and the ratio is descriptive rather than a realized or causal return. Reinvestment Rate preserves original CapEx sign and transformation lineage without duplicate conversion. WACC/EVA methodology must explicitly resolve capital weights, financing components, rate/period conventions, capital-structure changes and capital-charge duration.
 
-**Outstanding methodology dependencies:** (1) Incremental ROIC — defensible economic alignment of NOPAT changes and Invested Capital changes; (3) Reinvestment Rate — Operating Net Working Capital and complete reinvestment methodology; (4) WACC — separate methodology proposal and approval; (5) EVA — compatible capital base, WACC period basis and capital-charge convention; and (6) ROIC–WACC Spread — compatible ROIC/WACC measurement periods and conventions.
+**Outstanding methodology dependencies:** (1) Reinvestment Rate — Operating Net Working Capital and complete reinvestment methodology; (2) WACC — separate methodology proposal and approval; (3) EVA — compatible capital base, WACC period basis and capital-charge convention; and (4) ROIC–WACC Spread — compatible ROIC/WACC measurement periods and conventions.
 
 **Existing policy safeguards:** Previously approved metric policies remain unchanged. Capital Employed is not Invested Capital; Operating Income is not automatically EBIT; Operating Net Working Capital is not inferred from Working Capital; approved gross CapEx is not redefined as net CapEx. Approved quarterly ROIC remains non-annualized. Missing or ambiguous inputs are not zero, and unsupported reconstruction, proxies, annualization, sign manipulation, hidden normalization and unapproved period aggregation remain prohibited.
 
