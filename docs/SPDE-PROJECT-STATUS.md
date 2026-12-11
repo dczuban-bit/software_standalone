@@ -1,8 +1,19 @@
 # SPDE — Project Status and Master Reference
 
 **Project:** Strategic Portfolio Decision Engine (SPDE)  
-**Status date:** December 8, 2026
+**Status date:** December 11, 2026
 **Project type:** Standalone investment analysis and portfolio decision-support application
+
+## Catalog governance status terminology
+
+For catalog and project-status reporting, keep these states distinct:
+
+- **Semantically approved:** The user has approved the metric methodology. This records a methodology decision only.
+- **Documentation complete:** Separately authorized documentation changes have been committed and verified against the repository. Semantic approval alone does not establish this state.
+- **Implementation authorized:** A separate, explicit permission to implement specified mappings, calculations, code, tests, schema/database changes or other operational work. Neither semantic approval nor documentation completion implies this authorization.
+- **Deferred / Conditional:** Preserve the specific dependency or reason recorded for the metric; neither status is equivalent to semantic approval.
+
+A metric may therefore be semantically approved and documentation complete while implementation remains unauthorized. Batch tables that use a semantic-status column report methodology approval, not implementation permission or documentation completion unless they explicitly say so.
 
 ---
 
