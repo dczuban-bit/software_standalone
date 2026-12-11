@@ -1623,7 +1623,7 @@ That proposal should explain how indirect impacts could be identified, validated
 
 **Existing decisions preserved:** `workingCapital = currentAssets - currentLiabilities` remains distinct. Existing component metric policies are unchanged. Candidate concepts `operatingCurrentAssets` and `operatingCurrentLiabilities` are not separately approved metrics or mappings.
 
-**Reinvestment Rate boundary:** Operating Net Working Capital is an approved prerequisite only. Its approval does not approve changes in Operating Net Working Capital, the Reinvestment Rate numerator, a universal `CapEx − D&A` calculation, or Reinvestment Rate. Reinvestment Rate remains conditional pending its own complete methodology and approval.
+**Reinvestment Rate boundary:** At the time of this Operating Net Working Capital approval, the point-in-time prerequisite did not approve an Operating NWC change calculation or Reinvestment Rate numerator. Reinvestment Rate was subsequently separately approved under Architect Revision 3 and is recorded in section 34 of this status document and section 44 of the decision record. This does not modify the approved Operating NWC policy.
 
 **Governance:** The user separately authorized documentation-only updates to the decision record, proposal and project-status documents on 2026-12-11. No source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or implementation are authorized.
 
