@@ -569,14 +569,14 @@ A fiscal-year EBITDA observation ending on the net-debt reporting date may quali
 
 ## 41. Approved Batch 5 — Capital efficiency and returns semantic policies
 
-**Status (2026-12-10):** Final semantic approval is complete for Asset Turnover, Return on Capital Employed (ROCE), and NOPAT Change-to-Invested Capital Change Ratio. Three metrics remain conditional; WACC is deferred. The seven classifications are unchanged. Four Batch 5 methodology dependencies remain open; ROCE is no longer an outstanding dependency.
+**Status (2026-12-11):** Final semantic approval is complete for Asset Turnover, Return on Capital Employed (ROCE), NOPAT Change-to-Invested Capital Change Ratio and Reinvestment Rate. Reinvestment Rate Revision 3 is recorded in section 44. WACC remains deferred; EVA and ROIC–WACC Spread remain conditional. The seven classifications are unchanged; remaining Batch 5 methodology dependencies are WACC, EVA and ROIC–WACC Spread.
 
 | Metric | Canonical key | Classification | Semantic status |
 |---|---|---|---|
 | Asset Turnover | `assetTurnover` | Core | Approved |
 | Return on Capital Employed | `returnOnCapitalEmployed` | Supporting | Approved |
 | NOPAT Change-to-Invested Capital Change Ratio | `nopatChangeToInvestedCapitalChange` | Supporting | Approved |
-| Reinvestment Rate | `reinvestmentRate` | Supporting | Conditional |
+| Reinvestment Rate | `reinvestmentRate` | Supporting | Approved |
 | Weighted Average Cost of Capital | `weightedAverageCostOfCapital` | Supporting | Deferred |
 | Economic Value Added | `economicValueAdded` | Supporting | Conditional |
 | ROIC–WACC Spread | `roicWaccSpread` | Core | Conditional |
@@ -700,10 +700,10 @@ The numerator is a methodology-defined indicator of eligible net operating reinv
 - Capital Employed is not interchangeable with Invested Capital; Operating Income is not universally equivalent to EBIT; Operating Net Working Capital is not inferred from Working Capital; gross CapEx is not redefined.
 - Missing, ambiguous, incomplete or unapproved inputs are not zero and cannot be silently substituted. No unsupported reconstruction, proxy, annualization, sign manipulation, hidden normalization or unapproved period aggregation is permitted.
 - Preserve original observations, exact revisions, source and transformation lineage, reporting entity/scope, dates/durations, currency/units, formula and policy versions, limitations and withholding reasons.
-- Operating Net Working Capital is separately approved in section 42; its approval does not approve the Reinvestment Rate numerator or methodology. The three outstanding methodology dependencies are: (1) Reinvestment Rate — compatible eligible capital-investment and capital-consumption measures, numerator completeness and complete methodology; (2) separate WACC methodology; and (3) compatible EVA capital base, WACC period basis and capital-charge convention, together with ROIC–WACC period conventions.
+- Operating Net Working Capital is separately approved in section 42, and Reinvestment Rate is separately approved in section 44. The outstanding methodology dependencies are: (1) separate WACC methodology; and (2) compatible EVA capital base, WACC period basis and capital-charge convention, together with ROIC–WACC period conventions. ROIC–WACC Spread remains conditional pending compatible ROIC/WACC measurement periods and conventions.
 - **Approval boundary:** Semantic approval only, with the metric-specific statuses above. This documentation does not authorize source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or downstream implementation. Those require separate review and explicit authorization.
 
-**Approval provenance:** The user gave final semantic approval to Architect Revision 3 of the NOPAT Change-to-Invested Capital Change Ratio on 2026-12-10 and final semantic approval to Operating Net Working Capital Revision 2 on 2026-12-11, each following independent Repository Engineer review. The user separately authorized documentation-only updates to the three governing documents. Asset Turnover, ROCE, NOPAT Change-to-Invested Capital Change Ratio and Operating Net Working Capital are approved; Reinvestment Rate, EVA and ROIC–WACC Spread remain conditional, and WACC remains deferred.
+**Approval provenance:** The user gave final semantic approval to Architect Revision 3 of the NOPAT Change-to-Invested Capital Change Ratio on 2026-12-10 and final semantic approval to Operating Net Working Capital Revision 2, Capital Investment and Capital Consumption Revision 2, and Reinvestment Rate Revision 3 on 2026-12-11, each following independent Repository Engineer review. The user separately authorized documentation-only updates to the three governing documents. Asset Turnover, ROCE, NOPAT Change-to-Invested Capital Change Ratio, Operating Net Working Capital, Capital Investment, Capital Consumption and Reinvestment Rate are approved; EVA and ROIC–WACC Spread remain conditional, and WACC remains deferred.
 
 ## 42. Approved Operating Net Working Capital — semantic policy
 
