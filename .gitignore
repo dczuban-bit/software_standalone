@@ -7,7 +7,6 @@ coverage/
 !.env.example
 *.log
 .DS_Store
-*.db
 scripts/export-commit-review.ps1
 scripts/export-pending-changes.ps1
 docs/details.txt
