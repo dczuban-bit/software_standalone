@@ -752,3 +752,48 @@ Preserve source observations and locations; component identities; reporting date
 This approval does not modify `workingCapital = currentAssets - currentLiabilities` or any existing component policy. It does not approve source mappings, taxonomy mappings, parsers/resolvers, `operatingCurrentAssets` or `operatingCurrentLiabilities` as separate implemented metrics, aggregation or calculation code, tests, schema/database changes, ingestion, scoring, valuation or production use. It does not approve the Reinvestment Rate numerator or methodology. Those require separate review and explicit authorization.
 
 **Approval provenance:** Architect Revision 2 was independently reviewed against the current `main` branch by the Repository Engineer, who found no material blockers and recommended it for the user's semantic decision, subject to the reconciliation-endpoint and negative-component clarifications. The user gave final semantic approval on 2026-12-11. Documentation-only updates to the three governing documents were separately authorized on 2026-12-11.
+
+
+## 43. Approved prerequisites — Eligible Capital Investment and Eligible Capital Consumption
+
+**Status (2026-12-11):** The user granted final semantic approval to both prerequisite definitions under Architect Proposal Revision 2 following independent Repository Engineer review. The Engineer found no material blockers. The four accepted clarifications are incorporated below. This approval is limited to the two prerequisite definitions; it does not approve their aggregation or subtraction, a combined net-reinvestment numerator, or Reinvestment Rate.
+
+### 43.1 Eligible Capital Investment
+
+**Approved definition:** Eligible Capital Investment consists of separately identifiable, issuer-recognized additions to eligible operating long-lived assets. Each addition requires evidence of asset identity and category, operating classification, recognition event, recognized amount, reporting period and entity scope. An increase in an asset balance alone is insufficient.
+
+Candidate eligible categories are PP&E, operating intangible assets, recognized right-of-use assets, qualifying natural-resource assets and other separately identifiable long-lived operating assets where both asset nature and treatment are established. Goodwill, financial investments, assets held for sale and other non-operating assets are excluded absent separate approval.
+
+Eligible recognition events may include cash and noncash additions, internally generated costs actually capitalized and recognized as eligible intangible assets, recognized ROU additions, identifiable eligible assets acquired through business combinations or asset acquisitions, initial recognition of qualifying construction-in-progress assets, and qualifying natural-resource additions. Capitalized borrowing costs may form part of the recognized carrying amount only where issuer accounting establishes capitalization into the eligible asset; they are not counted separately.
+
+Transfers between construction in progress and assets in service, transfers between eligible categories, reclassifications, FX movements, revaluations, impairment/reversals, accounting or presentation changes, disposals and derecognition are not automatically additions. A transfer of the same carrying amount is not a second addition. Do not infer additions from gross/net asset balance changes, accumulated depreciation movements or incomplete cash-flow disclosures. Expense recognition, management descriptions or expected future benefits do not establish asset capitalization.
+
+For acquired assets, require identifiable asset category and operating nature, recognized acquisition-date carrying amount separable from goodwill and unallocated consideration, acquisition date and consolidation scope. Include only the identifiable eligible asset addition; do not treat business-combination consideration itself as investment or estimate an unidentifiable asset allocation.
+
+### 43.2 Eligible Capital Consumption
+
+**Approved definition:** Eligible Capital Consumption is a separately evidenced subset of canonical depreciationAndAmortization, comprising qualifying P&L-recognized depreciation, amortization and depletion attributable to the eligible asset population during the reporting period. It does not redefine, replace, expand or narrow the approved canonical D&A metric.
+
+Eligible categories may include depreciation of eligible PP&E, amortization of eligible operating intangible assets, depreciation of eligible ROU assets and qualifying depletion of eligible natural-resource assets. Goodwill consumption, financial-asset consumption, non-operating asset consumption and consumption of other excluded asset categories are excluded from this compatible subset.
+
+Each included component must be attributable to an eligible asset category through issuer-reported evidence or sufficiently detailed supporting disclosure. No proportional allocation based on asset balances, historical ratios, estimated useful lives applied to aggregate balances, unsupported management estimates or allocation of combined D&A across asset classes is permitted. If the eligible subset cannot be established with sufficient completeness, withhold the compatible consumption measure; retain valid partial evidence without presenting it as complete.
+
+Consumption includes qualifying P&L-recognized expense on eligible assets held at the opening of the period as well as eligible assets acquired during the period. It is not limited to consumption of assets added during that same period. D&A capitalized into inventory, work in progress or another asset remains excluded until recognized in P&L, consistent with canonical D&A policy; material timing effects are disclosed and not accelerated or estimated. Impairments, reversals, disposal gains/losses and other non-consumption movements are excluded from ordinary capital consumption.
+
+### 43.3 Compatibility, timing and movements
+
+The two concepts must be independently valid before any future combined measure is considered. Their compatible population must have sufficiently consistent asset categories, recognition bases, operating classifications, reporting periods, consolidated entity scope, currency and units. Investment must not include material asset categories for which corresponding consumption is unavailable if that would make a future combined measure materially incomplete or misleading; consumption must not include material excluded categories. Missing components are not zero. A partial disclosure cannot be represented as a complete measure when material eligible populations are missing.
+
+For acquired eligible assets, Capital Investment may include the identifiable recognized acquisition-date addition; Capital Consumption includes only qualifying D&A recognized from acquisition onward during that reporting period. No full-period consumption, pre-acquisition D&A estimate or pro forma historical reconstruction is permitted. Withhold affected compatible results when acquisition-date carrying amount, scope or partial-period consumption cannot be matched sufficiently.
+
+Recognized ROU additions may qualify when asset identity, carrying amount and operating classification are established; corresponding ROU depreciation may qualify when independently attributable. Lease liabilities, lease payments, principal repayments, interest expense and financing cash flows are not substitutes for asset additions or consumption. Existing CapEx and lease-liability policies remain unchanged.
+
+Disposal proceeds are not investment; derecognized carrying amounts are not ordinary consumption; disposal gains/losses are not ordinary consumption. Depreciation recognized before disposal remains consumption in its recognized period. Impairments/reversals, revaluations, FX, reclassifications and changes in consolidation scope are separately identified where material and assessed for comparability; they are not silently classified as investment or consumption.
+
+Both concepts preserve actual issuer-reported duration periods and exact boundaries, reporting entity/scope, currency, units, original signs, source observations, recognition basis, asset identity/classification and provenance. Preserve actual reported periods; no quarterly aggregation, annualization, interpolation, TTM construction or other period construction is authorized by these prerequisite definitions. Any justified transformation must be explicit, traceable and versioned; no blanket absolute-value or sign-flipping transformation is permitted.
+
+### 43.4 Interpretation and governance boundary
+
+Subtracting Eligible Capital Consumption from Eligible Capital Investment, if separately proposed and approved in future, would not calculate the change in the eligible asset-base carrying amount. The difference excludes derecognized carrying amounts and other asset movements; it is not a complete asset roll-forward or reconciliation. It must not be described as purely organic investment, cash actually spent, maintenance/growth investment, or proof of value creation.
+
+These prerequisite approvals do not authorize aggregation or subtraction, an Operating NWC change calculation, a combined net-reinvestment numerator, Reinvestment Rate, source mappings, calculations, tests, parsers/resolvers, normalization or observation selection, schema/database changes, ingestion, scoring, valuation or implementation. Each requires separate methodology approval and explicit authorization. Existing capitalExpenditures, depreciationAndAmortization, operatingNetWorkingCapital, investedCapital and netOperatingProfitAfterTax policies remain unchanged.
