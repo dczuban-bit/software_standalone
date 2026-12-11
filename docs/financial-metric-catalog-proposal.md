@@ -1597,3 +1597,27 @@ The metric represents eligible operating current assets less eligible operating 
 **Compatibility and limitations:** Require compatible asset categories, recognition bases, operating classification, actual reporting duration and boundaries, consolidated scope, currency, units and provenance. Acquired assets require identifiable acquisition-date carrying amount, separation from goodwill/unallocated consideration and only actual post-acquisition P&L consumption; no pre-acquisition estimate or pro forma reconstruction. ROU additions may be matched to attributable ROU depreciation; lease liabilities/payments/interest are not substitutes. Disposals and other movements are separately identified. Missing components are not zero; valid partial evidence cannot be presented as a complete measure where material populations are missing. Investment minus consumption, if separately approved later, would not equal the change in the asset base or constitute a complete roll-forward.
 
 **Governance:** These two prerequisite definitions are semantically approved only. Existing CapEx, D&A, Operating NWC, Invested Capital and NOPAT policies remain unchanged. Their approval does not approve aggregation/subtraction, a combined net-reinvestment numerator, an Operating NWC change calculation, Reinvestment Rate, mappings, calculations, tests, schema/database changes, ingestion, scoring, valuation or implementation. Reinvestment Rate remains conditional pending its own methodology and separate approval.
+
+## 18. Approved Reinvestment Rate
+
+**Status (2026-12-11):** Reinvestment Rate (`reinvestmentRate`), classification Supporting, received final user semantic approval under Architect Revision 3 following independent Repository Engineer review. The Engineer found no material blockers. The full approved methodology is recorded in section 44 of `docs/financial-metric-catalog-decisions.md`.
+
+**Approved annual-only formula:**
+
+`NetReinvestment = CapitalInvestmentMagnitude − CapitalConsumptionMagnitude + ChangeOperatingNWC`
+
+`ChangeOperatingNWC = ClosingOperatingNWC − OpeningOperatingNWC`
+
+`ReinvestmentRate = (NetReinvestment / NOPAT) × 100`
+
+The numerator combines eligible recognized additions to operating long-lived assets, less eligible P&L-recognized consumption, plus the change in approved Operating NWC. The denominator must be positive, complete annual NOPAT for the same fiscal year.
+
+**Sign and source preservation:** Capital Investment and Capital Consumption are expressed as positive economic magnitudes for the formula. Preserve original reported values and signs separately. A differently signed source may be transformed only when issuer/source evidence establishes its qualifying economic meaning; transformations must be explicit, justified, traceable and versioned. Blanket ABS(), automatic sign reversal, inferred direction and overwriting original observations are prohibited. If the required orientation cannot be established, withhold the affected component and combined result. Operating NWC uses approved economic carrying values and closing less opening.
+
+**Period, compatibility and completeness:** Annual-only, with exact fiscal-year flows and actual opening/closing Operating NWC observations at the fiscal-year boundaries. Require complete compatible investment and consumption populations by eligible asset category, operating classification, scope, accounting basis, currency, units and period; both NWC balances and annual NOPAT must independently qualify. Missing is not zero. No quarterly aggregation, YTD substitution, TTM, annualization, interpolation or reconstruction.
+
+**Events and interpretation:** Acquisition-related NWC remains in the reported change and is disclosed separately where evidence permits; the result may include organic and acquired activity and is not purely organic. Assess material acquisitions, disposals, FX, impairments, revaluations, reclassifications and scope/accounting changes; withhold where effects prevent defensible interpretation. Positive, zero and negative numerators are valid. Zero or negative NOPAT requires withholding the rate; very small positive NOPAT requires sensitivity assessment. The rate is not capped at 0–100%.
+
+The result is a methodology-defined eligible net operating reinvestment indicator, not a cash-flow ratio, realized return on new capital, complete asset-base roll-forward, discretionary deployment measure or complete Invested Capital reconciliation. Capital Investment less Capital Consumption does not equal the change in eligible asset carrying value.
+
+**Lineage and governance:** Preserve exact source observation/revision identifiers, original values/signs, transformation identifiers and evidence, exact periods and boundaries, NWC opening/closing observations, annual NOPAT revision, formula version, scope, currency/units, framework, precision before display rounding, completeness/coverage, events, limitations and withholding reasons. Keep all numerator components separately visible. Approved Capital Investment, Capital Consumption, CapEx, D&A, Operating NWC, Invested Capital, NOPAT, ROCE and NOPAT Change-to-Invested Capital Change Ratio policies remain unchanged. Semantic approval does not authorize mappings, calculations, tests, schema/database changes, ingestion, scoring, valuation, implementation or production use.
