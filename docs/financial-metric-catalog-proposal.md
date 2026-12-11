@@ -1549,14 +1549,14 @@ The companion [decision record](./financial-metric-catalog-decisions.md) classif
 
 ## 15. Approved Batch 5 — Capital efficiency and returns
 
-**Status (2026-12-11):** Batch 5 Consolidated Revision 1, including all four Repository Engineer refinements (R1–R4), remains the governing proposal for the other Batch 5 metrics. Final user semantic approval is complete for Asset Turnover, ROCE and NOPAT Change-to-Invested Capital Change Ratio. Operating Net Working Capital is separately approved under Architect Revision 2 and recorded in section 42 of `docs/financial-metric-catalog-decisions.md`; Reinvestment Rate, EVA and ROIC–WACC Spread remain conditional, and WACC is deferred pending a separate methodology proposal. The seven Batch 5 classifications remain unchanged. Final ROCE Methodology Proposal Revision 3 is recorded in section 41.2; the approved NOPAT Change-to-Invested Capital Change Ratio methodology is recorded in section 41.3.
+**Status (2026-12-11):** Batch 5 Consolidated Revision 1, including all four Repository Engineer refinements (R1–R4), remains the governing proposal for the other Batch 5 metrics. Final user semantic approval is complete for Asset Turnover, ROCE, NOPAT Change-to-Invested Capital Change Ratio, Operating Net Working Capital and Reinvestment Rate. Reinvestment Rate Revision 3 is recorded in section 44 of `docs/financial-metric-catalog-decisions.md`. EVA and ROIC–WACC Spread remain conditional; WACC is deferred pending a separate methodology proposal. The seven Batch 5 classifications remain unchanged. Final ROCE Methodology Proposal Revision 3 is recorded in section 41.2; the approved NOPAT Change-to-Invested Capital Change Ratio methodology is recorded in section 41.3.
 
 | Metric | Canonical key | Classification | Semantic status |
 |---|---|---|---|
 | Asset Turnover | `assetTurnover` | Core | Approved |
 | Return on Capital Employed | `returnOnCapitalEmployed` | Supporting | Approved |
 | NOPAT Change-to-Invested Capital Change Ratio | `nopatChangeToInvestedCapitalChange` | Supporting | Approved |
-| Reinvestment Rate | `reinvestmentRate` | Supporting | Conditional |
+| Reinvestment Rate | `reinvestmentRate` | Supporting | Approved |
 | Weighted Average Cost of Capital | `weightedAverageCostOfCapital` | Supporting | Deferred |
 | Economic Value Added | `economicValueAdded` | Supporting | Conditional |
 | ROIC–WACC Spread | `roicWaccSpread` | Core | Conditional |
@@ -1581,7 +1581,7 @@ The metric represents eligible operating current assets less eligible operating 
 
 **Existing policies preserved:** `workingCapital = currentAssets - currentLiabilities` remains a distinct metric. The approved `currentAssets`, `currentLiabilities`, accounts receivable, inventory, cash, short-term investments, debt, lease-liability and income-tax policies are unchanged. Candidate concepts `operatingCurrentAssets` and `operatingCurrentLiabilities` are not separately approved metrics or mappings.
 
-**Reinvestment Rate dependency:** This approval establishes only the Operating Net Working Capital point-in-time balance methodology. It does not approve a change calculation, the Reinvestment Rate numerator, a universal `CapEx − D&A` calculation, or Reinvestment Rate itself. Reinvestment Rate remains conditional pending a complete, independently reviewed methodology for compatible eligible capital investment, capital consumption, numerator completeness, period alignment and interpretation.
+**Reinvestment Rate boundary:** At the time of this Operating Net Working Capital approval, that point-in-time policy did not approve a change calculation or Reinvestment Rate numerator. Reinvestment Rate was subsequently reviewed and separately approved under Architect Revision 3, recorded in section 18 of this proposal and section 44 of the decision record. This later approval does not modify the approved Operating NWC population or prerequisite policy.
 
 **Governance:** Semantic approval is complete. Documentation-only updates to the three governing documents were separately authorized on 2026-12-11. No source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or implementation are authorized. Those require separate review and explicit authorization.
 
@@ -1596,7 +1596,7 @@ The metric represents eligible operating current assets less eligible operating 
 
 **Compatibility and limitations:** Require compatible asset categories, recognition bases, operating classification, actual reporting duration and boundaries, consolidated scope, currency, units and provenance. Acquired assets require identifiable acquisition-date carrying amount, separation from goodwill/unallocated consideration and only actual post-acquisition P&L consumption; no pre-acquisition estimate or pro forma reconstruction. ROU additions may be matched to attributable ROU depreciation; lease liabilities/payments/interest are not substitutes. Disposals and other movements are separately identified. Missing components are not zero; valid partial evidence cannot be presented as a complete measure where material populations are missing. Investment minus consumption, if separately approved later, would not equal the change in the asset base or constitute a complete roll-forward.
 
-**Governance:** These two prerequisite definitions are semantically approved only. Existing CapEx, D&A, Operating NWC, Invested Capital and NOPAT policies remain unchanged. Their approval does not approve aggregation/subtraction, a combined net-reinvestment numerator, an Operating NWC change calculation, Reinvestment Rate, mappings, calculations, tests, schema/database changes, ingestion, scoring, valuation or implementation. Reinvestment Rate remains conditional pending its own methodology and separate approval.
+**Governance:** These two prerequisite definitions are semantically approved as separate prerequisites. Existing CapEx, D&A, Operating NWC, Invested Capital and NOPAT policies remain unchanged. Their approval alone did not authorize aggregation/subtraction, a combined net-reinvestment numerator, an Operating NWC change calculation, Reinvestment Rate, mappings, calculations, tests, schema/database changes, ingestion, scoring, valuation or implementation. Reinvestment Rate was subsequently separately approved under Architect Revision 3 in section 18; that approval does not alter these prerequisite definitions.
 
 ## 18. Approved Reinvestment Rate
 
