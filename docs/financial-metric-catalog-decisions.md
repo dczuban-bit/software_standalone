@@ -635,14 +635,16 @@ A fiscal-year EBITDA observation ending on the net-debt reporting date may quali
 
 ### 41.4 Reinvestment Rate (`reinvestmentRate`) — Supporting — Conditional
 
-**Proposed conceptual formula:** `Net Capital Reinvestment / NOPAT × 100`.
+**Proposed conceptual formula:** `Net Capital Reinvestment / NOPAT × 100`. The numerator and this formula remain unapproved; this is not yet a calculation specification.
 
 - Approved Capital Expenditure remains gross consolidated cash expenditure for PP&E under its existing policy. It must not be redefined as net CapEx; disposal proceeds and excluded asset categories remain excluded as already specified.
-- Operating Net Working Capital is not approved by this decision. Existing `workingCapital = currentAssets - currentLiabilities` is not a substitute for operating working capital.
-- Define eligible operating working-capital components, classification, completeness, signs, dates and balance-change calculation before combining them with CapEx. Do not assume gross CapEx plus a future operating-working-capital change is necessarily a complete reinvestment measure.
+- **Operating Net Working Capital is now separately approved** under section 42. That approval establishes the point-in-time operating working-capital balance only; it does not approve a change calculation, a reinvestment numerator, or Reinvestment Rate.
+- Existing `workingCapital = currentAssets - currentLiabilities` remains distinct and is not a substitute for Operating Net Working Capital.
+- A future Reinvestment Rate methodology must establish eligible capital investment and capital consumption measures that have compatible asset coverage, recognition basis, cash/noncash treatment, leases, acquisitions, timing and reporting scope. The approved gross CapEx and D&A policies cannot simply be subtracted as a universal net-investment calculation.
+- Any future use of Operating Net Working Capital must use eligible, comparable reporting-date observations and an independently approved change methodology. Do not infer missing balances or assume a change is entirely organic.
 - **Engineer refinement R3:** Preserve the original CapEx source observation, sign, transformation provenance and applicable policy version. Do not perform duplicate sign conversion or infer ambiguous signs.
-- Resolve acquisition/disposal effects, FX, reclassifications, lease and noncash additions, negative reinvestment, period alignment and the positive-NOPAT requirement. Do not silently combine organic and acquired investment.
-- **Outstanding dependency:** Operating Net Working Capital and a complete reinvestment methodology remain unresolved. The metric remains conditional.
+- Resolve acquisition/disposal effects, FX, reclassifications, lease and noncash additions, impairments, negative reinvestment, period alignment and the positive-NOPAT requirement. Do not silently combine organic and acquired investment.
+- **Outstanding dependency:** Compatible eligible capital-investment and capital-consumption measures, numerator completeness, and the full Reinvestment Rate methodology remain unresolved. The metric remains conditional.
 
 ### 41.5 Weighted Average Cost of Capital (`weightedAverageCostOfCapital`) — Supporting — Deferred
 
@@ -682,7 +684,71 @@ A fiscal-year EBITDA observation ending on the net-debt reporting date may quali
 - Capital Employed is not interchangeable with Invested Capital; Operating Income is not universally equivalent to EBIT; Operating Net Working Capital is not inferred from Working Capital; gross CapEx is not redefined.
 - Missing, ambiguous, incomplete or unapproved inputs are not zero and cannot be silently substituted. No unsupported reconstruction, proxy, annualization, sign manipulation, hidden normalization or unapproved period aggregation is permitted.
 - Preserve original observations, exact revisions, source and transformation lineage, reporting entity/scope, dates/durations, currency/units, formula and policy versions, limitations and withholding reasons.
-- The four outstanding methodology dependencies are: (1) Reinvestment Rate operating working capital and complete reinvestment methodology; (2) separate WACC methodology; (3) EVA capital base, WACC period basis and capital-charge convention; and (4) ROIC–WACC compatible period conventions.
+- Operating Net Working Capital is separately approved in section 42; its approval does not approve the Reinvestment Rate numerator or methodology. The three outstanding methodology dependencies are: (1) Reinvestment Rate — compatible eligible capital-investment and capital-consumption measures, numerator completeness and complete methodology; (2) separate WACC methodology; and (3) compatible EVA capital base, WACC period basis and capital-charge convention, together with ROIC–WACC period conventions.
 - **Approval boundary:** Semantic approval only, with the metric-specific statuses above. This documentation does not authorize source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation or downstream implementation. Those require separate review and explicit authorization.
 
-**Approval provenance:** The user gave final semantic approval to Architect Revision 3 of the NOPAT Change-to-Invested Capital Change Ratio on 2026-12-10 following independent Repository Engineer review, and separately authorized documentation-only updates to the three governing documents. Asset Turnover, ROCE and the NOPAT Change-to-Invested Capital Change Ratio are approved; three conditional metrics and deferred WACC retain the qualifications above.
+**Approval provenance:** The user gave final semantic approval to Architect Revision 3 of the NOPAT Change-to-Invested Capital Change Ratio on 2026-12-10 and final semantic approval to Operating Net Working Capital Revision 2 on 2026-12-11, each following independent Repository Engineer review. The user separately authorized documentation-only updates to the three governing documents. Asset Turnover, ROCE, NOPAT Change-to-Invested Capital Change Ratio and Operating Net Working Capital are approved; Reinvestment Rate, EVA and ROIC–WACC Spread remain conditional, and WACC remains deferred.
+
+## 42. Approved Operating Net Working Capital — semantic policy
+
+**Status (2026-12-11):** Operating Net Working Capital received final user semantic approval under Architect Revision 2 following an independent Repository Engineer review. Canonical key: `operatingNetWorkingCapital`. Classification: Supporting. This is a point-in-time balance-sheet metric and a separately approved prerequisite for future Reinvestment Rate methodology work.
+
+**Approved definition and formula:**
+
+`Operating Net Working Capital = Operating Current Assets − Operating Current Liabilities`
+
+The metric represents the net carrying value of eligible operating current assets less eligible operating current liabilities at a specific reporting date. It is not a cash-flow measure, a measure of cash actually reinvested, or proof of organic investment or value creation.
+
+### 42.1 Operating current assets
+
+Eligible operating current assets may include:
+
+- Net trade accounts receivable under the separately approved `accountsReceivable` policy.
+- Non-trade receivables only where issuer evidence establishes that they arise from ordinary operating transactions.
+- Inventory under the separately approved `inventory` policy.
+- Contract assets where ordinary customer-contract activity is established and the balance is not financing or non-operating in substance.
+- Prepayments where the underlying expenditure is operating and current classification is supported.
+- Other current assets only where their composition, carrying amount, current status and operating nature are established.
+
+Exclude cash and cash equivalents, short-term investments, current financing assets and receivables, interest receivable and other financing balances, current income-tax assets by default, derivatives and other financial balances absent separately approved treatment, restricted or inseparably mixed balances, and balances not demonstrably current or operating. A current income-tax asset may be considered only if a separate, independently defensible issuer-specific operating classification is established under an appropriately approved methodology.
+
+### 42.2 Operating current liabilities
+
+Eligible operating current liabilities may include:
+
+- Trade accounts payable arising from ordinary supplier obligations.
+- Accrued liabilities only where the underlying obligation is identified and operating.
+- Provisions only where the underlying obligation and operating classification are evidenced.
+- Contract liabilities/deferred revenue arising from ordinary operating customer contracts.
+- Other current liabilities only where composition, carrying amount, current status and operating nature are established.
+
+Exclude current borrowings and other financing debt, current lease liabilities, interest payable and financing-cost accruals, current income-tax liabilities by default, derivatives and other financial balances absent separately approved treatment, mixed or unclassified balances, and balances not demonstrably current or operating. Supplier-finance arrangements require specific scrutiny; a trade-payable label alone does not establish operating classification where financing characteristics are present. A current income-tax liability may be considered only under the separate, independently defensible issuer-specific treatment described for tax assets.
+
+### 42.3 Classification evidence and completeness
+
+Classification must reflect the applicable accounting framework, issuer statements and notes, transaction substance and supporting evidence. Taxonomy tags, captions, current/non-current presentation or labels alone do not establish eligibility. Distinguish operating, financing, investing, tax, mixed and other non-operating balances. A mixed balance qualifies only when its eligible operating portion is reliably separable.
+
+Two evidence routes are permitted:
+
+1. **Issuer-reported operating subtotal:** the entire reported subtotal must be eligible. Its label alone is insufficient. Material financing, investing, tax or unclassified amounts cannot be silently included; a mixed amount qualifies only where its eligible portion is reliably separable. Do not double-count the subtotal and its components.
+2. **Component-based calculation:** the component population must be sufficiently complete, non-overlapping, consistently classified and reconciled to the complete relevant reported current-asset or current-liability population, or to another complete issuer-supported presentation. The reconciliation must account for included operating components, identified excluded components, mixed or unclassified components and any remaining residual.
+
+Residuals must not be silently classified as operating or non-operating. Missing balances are not zero. If a residual or missing balance could be material and its effect cannot be established, withhold the affected result. Do not reconstruct the approved `currentAssets` or `currentLiabilities` metrics from selected components, and do not treat a partial operating-component list as a complete population. No arbitrary universal materiality threshold is introduced.
+
+### 42.4 Signs and carrying amounts
+
+The formula uses the economic carrying amounts of assets and liabilities. Preserve original source values and signs, establish the issuer's sign convention and the economic meaning of each balance, and do not apply blanket absolute-value or sign-flip transformations. A negative individual component is not automatically ineligible: it may qualify when its economic meaning, carrying amount and operating classification are established, including where it is a valid contra-balance or issuer presentation. Otherwise investigate and withhold the affected result. Any justified transformation must be explicit, traceable and versioned. A negative overall Operating Net Working Capital balance is valid and must be preserved.
+
+### 42.5 Reporting date, scope and comparability
+
+Operating Net Working Capital is a point-in-time metric. Preserve the actual reporting date, issuer/reporting entity, consolidated scope, applicable accounting framework, currency, units and carrying amounts. Do not interpolate, average, annualize, construct TTM values or substitute nearby dates. Where used in future change analysis, opening and closing observations must match the actual relevant fiscal-period boundaries; no nearby-date substitution or unsupported reconstruction is permitted.
+
+A valid reporting-date observation is not automatically invalidated by an acquisition, disposal, restructuring or other scope change. Such events, as well as FX, reclassifications, accounting changes and changes in component composition, must be assessed separately when comparing two observations. Disclose relevant effects and withhold a change measure when comparability or interpretation cannot be established. Do not create pro forma balances or unsupported adjustments.
+
+### 42.6 Provenance, preservation and approval boundary
+
+Preserve source observations and locations; component identities; reporting date; issuer and consolidated scope; accounting framework; currency, units and original signs; classification evidence; subtotal/component relationships; reconciliation, residuals and limitations; any transformation identifier/version; relevant events; and any withholding reason. Preserve original observations and revisions rather than overwriting history.
+
+This approval does not modify `workingCapital = currentAssets - currentLiabilities` or any existing component policy. It does not approve source mappings, taxonomy mappings, parsers/resolvers, `operatingCurrentAssets` or `operatingCurrentLiabilities` as separate implemented metrics, aggregation or calculation code, tests, schema/database changes, ingestion, scoring, valuation or production use. It does not approve the Reinvestment Rate numerator or methodology. Those require separate review and explicit authorization.
+
+**Approval provenance:** Architect Revision 2 was independently reviewed against the current `main` branch by the Repository Engineer, who found no material blockers and recommended it for the user's semantic decision, subject to the reconciliation-endpoint and negative-component clarifications. The user gave final semantic approval on 2026-12-11. Documentation-only updates to the three governing documents were separately authorized on 2026-12-11.
