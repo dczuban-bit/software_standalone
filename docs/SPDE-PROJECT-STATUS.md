@@ -625,6 +625,8 @@ A legacy basket importer and activation service were subsequently hardened:
 
 The user reported that the legacy hardening patch works and that the build and tests passed.
 
+**Current database and test-runner clarification:** The Basket Review migration described above is part of the historical implementation record. It predates the current API test-runner arrangement and must not be interpreted as describing how current tests execute. The existing `apps/api/prisma/test.db` is retained as an existing database and is not used by the current API test runner. Current API tests create isolated temporary SQLite databases, apply migrations to those temporary databases, and remove only the directories they create. The later financial-normalization migration was validated against disposable SQLite databases and was not applied to the existing `test.db` or `dev.db`. The current contents and migration state of those persistent databases require separate read-only verification.
+
 # 12. Repository architecture and runtime
 
 ## 12.1 Workspace
@@ -780,6 +782,8 @@ Membership approval requires the user to open a confirmation dialog, inspect sym
 
 No API, database, schema, migration, or direct database write was added for this UI work. Frontend regression coverage tests basket statuses, identity detail, blocking errors versus warnings, complete explicit approval payloads, failed activation errors, and successful activation responses. The web build and frontend tests should be rerun with the package-local commands after later changes.
 
+
+Earlier test and migration reports describe the database and test-runner arrangements at the time they were recorded. They must not be interpreted as describing the current API test runner or as proof of the present migration state of persistent databases. The current test-runner arrangement and financial-normalization migration boundary are defined in sections 12.2, 13.1 and 25.6. The historical database migration statements remain subject to separate database-specific verification.
 
 # 18. Basket-review API completion update
 
