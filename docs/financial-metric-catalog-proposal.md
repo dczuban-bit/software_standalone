@@ -1639,7 +1639,7 @@ The result is a methodology-defined eligible net operating reinvestment indicato
 **Governance:** Semantic approval is complete. This documentation-only update does not authorize mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation, implementation or financial production use.
 ## 20. Approved Batch 7 — supporting derived ratios
 
-**Status (2026-12-13):** All five Batch 7 metrics received final user semantic approval following independent Repository Engineer reviews. Their approved definitions and classifications are recorded in section 46 of `docs/financial-metric-catalog-decisions.md` and summarized in section 36 of `docs/SPDE-PROJECT-STATUS.md`. All five are classified Supporting. This section records semantic definitions only; it does not approve source mappings, calculation implementation, resolver behavior, schema/database changes, tests, scoring, valuation or production use.
+**Status (2026-12-13):** All five Batch 7 metrics received final user semantic approval following independent Repository Engineer reviews. Documentation-only updates to the proposal, decision record and project-status document are complete and verified on `main`. Their approved definitions and classifications are recorded in section 46 of `docs/financial-metric-catalog-decisions.md` and summarized in section 36 of `docs/SPDE-PROJECT-STATUS.md`. All five are classified Supporting. This section records semantic definitions only; it does not approve source mappings, calculation implementation, resolver behavior, schema/database changes, tests, scoring, valuation or production use.
 
 ### 20.1 Interest Coverage (`interestCoverage`) — Supporting
 
