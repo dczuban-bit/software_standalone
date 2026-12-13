@@ -890,4 +890,66 @@ Approved CapEx, canonical D&A, Operating NWC, Invested Capital, NOPAT, ROCE and 
 **Approval boundary:** Semantic approval and this documentation-only record do not authorize source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation, implementation or financial production use. Each requires separate review and explicit authorization.
 
 **Approval provenance:** On 2026-12-12, the Repository Engineer independently reviewed the revised definition, confirmed Findings D and E resolved, identified no remaining substantive blockers and recommended final approval. The user granted final semantic approval and separately authorized this documentation-only update.
+## 46. Approved Batch 7 — supporting derived-ratio semantic policies
 
+**Status (2026-12-13):** All five metrics below received final user semantic approval after independent Repository Engineer review. Each is classified Supporting. The approved policies are semantic definitions; they do not authorize mappings, calculations, resolver changes, schema/database changes, tests, scoring, valuation, application implementation or financial production use.
+
+### 46.1 Interest Coverage (\`interestCoverage\`) — Supporting
+
+**Formula:** \`Operating Income ÷ Interest Expense Magnitude\`.
+
+Use approved canonical \`operatingIncome\` and \`interestExpense\` only. Require matching issuer, complete consolidated scope, accounting framework, period boundaries/duration, currency/units and compatible continuing/discontinued-operation presentation. Issuer evidence must establish that Operating Income is before and does not already incorporate the same gross Interest Expense used in the denominator. No addback, reconstruction or adjustment of Operating Income is permitted to force eligibility. Applicability is based on the evidenced operand relationship, not an industry label; financial institutions are not automatically included or excluded.
+
+Interest Expense must be interpreted as a positive economic magnitude only when issuer/source evidence establishes that direction. Preserve its canonical raw value/sign. No blanket ABS(), automatic sign reversal, assumed sign convention, net-interest substitution or cash-interest-paid substitution. Zero, negative or ambiguous denominator magnitude is unavailable. Preserve a negative eligible Operating Income as a negative ratio.
+
+Annual and issuer-reported standalone-quarter observations only, with exact matching periods. No YTD/quarter mixing, annualization or TTM. Retain operand revisions, raw values/signs, any already-authorized evidence-based magnitude transformation and version, evidence, scope, period, currency/units, formula version, precision, applicability diagnostics and withholding reason.
+
+### 46.2 Dividend Payout Ratio (\`dividendPayoutRatio\`) — Supporting
+
+**Formula:** \`Eligible Dividend Distribution Magnitude ÷ Positive Net Income × 100\`.
+
+Use approved canonical \`dividendsPaid\` for eligible cash distributions to external equity holders, including NCI where applicable. Establish positive economic distribution direction from issuer/source evidence; preserve raw values/signs and prohibit blanket ABS(), automatic reversal and assumed sign conventions. Exclude stock dividends, share repurchases, declared-but-unpaid amounts, intragroup distributions eliminated on consolidation and other ineligible distributions.
+
+A complete reported total is preferred. Generic and class-specific observations may be combined only when complete, compatible, mutually exclusive and non-overlapping; never add a generic total to components already included. Withhold if completeness, overlap, direction or reconciliation is unresolved. The denominator is approved \`netIncome\`, complete consolidated net income including NCI where consolidation applies; parent-attributable/common-shareholder income is not a substitute. Require matching issuer, scope, annual period, accounting basis, currency/units and complete-operations/discontinued-operation presentation. Annual-only; no quarterly, YTD, TTM or annualized ratio.
+
+Positive Net Income is required. Explicitly evidenced zero eligible dividends may produce 0%; missing dividends are not zero. Zero or negative Net Income makes the conventional ratio unavailable. Preserve values above 100% uncapped. Retain operand revisions, raw signs, magnitude evidence, component/aggregation lineage, scope, period, operations basis, currency/units, source evidence, formula version, precision, diagnostics and withholding reason.
+
+### 46.3 Capital Expenditure to Revenue (\`capitalExpenditureToRevenue\`) — Supporting
+
+**Formula:** \`Eligible Capital Expenditure Magnitude ÷ Canonical Revenue × 100\`.
+
+Use approved \`capitalExpenditure\`: gross consolidated cash expenditure for PP&E. Include identifiable PP&E cash purchases; exclude bundled acquisitions unless the PP&E cash portion is reliably established, business combinations, intangibles, goodwill, acquired/internally developed software, noncash PP&E additions (including noncash lease additions), lease payments and PP&E disposal proceeds. Disposal proceeds are not netted. Combine components only when complete, eligible, compatible and mutually exclusive; never double-count a total and its components.
+
+Require evidence-supported positive spending magnitude. Preserve original source value/sign; no blanket ABS(), typography-based inference or automatic reversal. A transformation must already be permitted by the canonical CapEx policy and be explicit, evidence-supported, traceable and versioned. The denominator is approved \`revenue\`: issuer-reported consolidated top-line under its accounting framework/business model, excluding separately presented non-revenue amounts. Net sales and total revenues remain distinct; do not combine alternatives or assume interchangeability. Ordinary bank/insurer revenue is not excluded by industry. Positive Revenue is required.
+
+Annual and standalone-quarter only, with exact matching issuer, consolidated scope, period boundaries/duration, operations presentation, accounting basis, currency and units. Standalone-quarter CapEx may be reported or derived only under the existing approved CapEx derivation policy; Revenue must independently qualify for the same exact standalone quarter. No new derivation authority, YTD/quarter mixing, different YTD-duration mixing, annualization, TTM or period manufacture. Explicitly evidenced zero CapEx may produce zero; missing is not zero. Preserve high results uncapped and retain raw values, authorized transformation/derivation lineage, operand revisions, evidence, formula version, precision, completeness and withholding reasons.
+
+### 46.4 Stock-Based Compensation to Revenue (\`stockBasedCompensationToRevenue\`) — Supporting
+
+**Formula:** \`Eligible Stock-Based Compensation Expense ÷ Canonical Revenue × 100\`.
+
+Use only a complete eligible issuer-reported canonical \`stockBasedCompensation\` observation representing recognized share-based compensation expense for the period. Do not construct the canonical numerator from functional, award-type, employee-group or other component disclosures. Awards granted, grant-date/vesting/settlement/exercise values, shares issued/vested, diluted share counts, repurchases, non-GAAP measures and cash-flow adjustments that are not themselves canonical recognized expense are not substitutes. A cash-flow add-back or similar label alone does not establish recognized expense.
+
+Preserve raw value/sign. No blanket ABS(), automatic reversal or assumed positive expense convention. A positive expense magnitude is eligible only where the existing canonical policy and issuer/source evidence support it and any transformation is explicit, identified, versioned and auditable. Do not turn a negative value, reversal/credit or ambiguous direction into positive expense merely to calculate. Missing or partial evidence is not zero and cannot be aggregated into a canonical total under this ratio.
+
+Use approved \`revenue\` as the denominator, preserving distinct net-sales and total-revenue presentations and excluding separately presented non-revenue amounts; ordinary bank/insurer revenue is not excluded by industry. Require same issuer, consolidated scope, exact period boundaries/duration, compatible operations presentation, framework, currency and units. Annual and standalone-quarter only when both operands independently qualify for the exact same period. No YTD/quarter mixing, annualization, TTM or period manufacture. Positive Revenue is required; zero/negative Revenue is unavailable. Explicitly evidenced zero recognized compensation expense may produce zero; high results remain uncapped. Retain operand revisions, raw values/signs, transformation evidence, scope, periods, operations, currency/units, formula version, precision, diagnostics and withholding reasons.
+
+### 46.5 Operating Cash Flow to Net Income (\`operatingCashFlowToNetIncome\`) — Supporting
+
+**Formula:** \`Operating Cash Flow to Net Income (%) = (Canonical Operating Cash Flow ÷ Canonical Net Income) × 100\`.
+
+Use approved canonical \`operatingCashFlow\` as the complete reported net cash provided by/used in operating activities on the issuer's complete consolidated basis, including discontinued-operation amounts when included in that reported total. Continuing-only and discontinued-only facts are not substitutes. This ratio creates no issuer-level exception or expansion of approved OCF scope; without an eligible complete consolidated OCF observation, it is unavailable.
+
+Use approved \`netIncome\`; where consolidation is required or presented, it must be complete consolidated net income including NCI. Parent-attributable/common-shareholder or partial-operation amounts are not substitutes. Any issuer-level exception must independently satisfy the existing \`netIncome\` policy and cannot relax the OCF requirement. Require same issuer, compatible eligible scope, framework, exact period boundaries/duration, continuing/discontinued-operation basis, currency, units/scale and material dimensions. Consolidated OCF cannot be paired with parent-only or partial net income.
+
+Annual and standalone fiscal-quarter observations only when both operands independently qualify for exact matching periods. Any standalone-quarter OCF derivation inherits the existing OCF policy only; no Net Income derivation is authorized. No annual/quarter or YTD/quarter mixing, annualization, TTM or period manufacture. Preserve signed operands without ratio-specific normalization.
+
+Positive Net Income permits calculation; zero Net Income is unavailable; negative Net Income is withheld as a conventional ratio. Negative OCF with positive Net Income remains a valid signed negative result. Explicitly evidenced zero OCF with positive Net Income is valid. Missing/ambiguous inputs are not zero. Very small positive Net Income remains eligible, with a denominator-sensitivity diagnostic where precision or earnings magnitude makes the result unstable; preserve full precision and original operands, impose no universal cutoff or cap, and withhold only when precision/eligibility cannot support a defensible result.
+
+The ratio is not independently a sustainable-cash-generation, free-cash-flow, distributable-cash or earnings-quality measure. Working capital, noncash items, tax/interest classification, acquisitions/disposals, industry and accounting policy can affect it. Preserve operand revisions, raw signed values, periods, scope, currency/units, dimensions, authorized OCF derivation lineage, formula/policy version, full precision, sensitivity diagnostic, limitations and withholding reason.
+
+### 46.6 Shared safeguards and approval boundary
+
+All five ratios depend exclusively on their approved canonical operands and the operand policies in force. A ratio does not expand an operand's scope, sign, aggregation, transformation, derivation or period eligibility. Missing, partial, ambiguous or incompatible inputs are not zero. Preserve original source observations and revisions, raw values/signs, evidence, exact period boundaries, scope, accounting framework, operations presentation, currency/units, transformations and their versions, formula version, calculation precision, diagnostics and withholding reasons. No implicit FX conversion, unsupported reconstruction, blanket ABS(), automatic sign reversal, hidden normalization, proxy substitution, period manufacture or double counting is permitted.
+
+The final user semantic approvals for Batch 7 were recorded on 2026-12-12 and 2026-12-13 following independent Repository Engineer reviews. This semantic approval and the separately authorized documentation-only update do not authorize source mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation, application implementation or financial production use. Each requires separate review and explicit authorization.
