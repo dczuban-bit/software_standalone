@@ -1694,7 +1694,7 @@ The measure is a methodology-defined eligible net operating reinvestment indicat
 **Governance:** This entry records semantic approval and the separately authorized documentation-only update. No mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation, implementation or financial production use are authorized. Those require separate review and explicit authorization.
 ## 36. Approved Batch 7 — supporting derived ratios
 
-**Status (2026-12-13):** All five Batch 7 metrics received final user semantic approval following independent Repository Engineer reviews. All five classifications are Supporting. The complete approved semantic policies are recorded in section 46 of `docs/financial-metric-catalog-decisions.md` and summarized in section 20 of `docs/financial-metric-catalog-proposal.md`.
+**Status (2026-12-13):** Batch 7 is semantically and documentarily complete. All five metrics received final user semantic approval following independent Repository Engineer reviews, and the separately authorized documentation-only updates to all three governing documents are committed and verified on `main`. All five classifications are Supporting. The complete approved semantic policies are recorded in section 46 of `docs/financial-metric-catalog-decisions.md` and summarized in section 20 of `docs/financial-metric-catalog-proposal.md`.
 
 | Metric | Canonical key | Classification | Semantic status |
 |---|---|---|---|
