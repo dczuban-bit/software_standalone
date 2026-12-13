@@ -1707,3 +1707,49 @@ The measure is a methodology-defined eligible net operating reinvestment indicat
 **Core methodology safeguards:** Each ratio uses only its approved canonical operands and cannot expand an operand's scope, period, sign, aggregation, transformation or derivation policy. Interest Coverage requires evidence that Operating Income is before and does not already include the same gross Interest Expense used as its denominator. Dividend Payout Ratio is annual-only and requires eligible cash dividends with evidence-supported positive economic magnitude, non-overlapping aggregation and consolidated Net Income including NCI where applicable. Capital Expenditure to Revenue uses gross eligible PP&E cash spending and canonical Revenue; any CapEx sign treatment or standalone-quarter derivation must already be permitted by the approved CapEx policy. Stock-Based Compensation to Revenue requires a complete canonical recognized compensation-expense observation; no construction from partial functional/award components or substitution of cash-flow add-backs is permitted. Operating Cash Flow to Net Income requires complete consolidated OCF and compatible Net Income; the ratio creates no issuer-level OCF exception. Signed operands, exact period boundaries, scope, operations presentation, currency/units, source revisions, evidence, authorized transformations and formula lineage remain preserved. Missing is not zero; unsupported reconstruction, blanket ABS(), automatic reversal, hidden normalization, double counting, incompatible period mixing, annualization and TTM are prohibited unless a metric's approved policy expressly states otherwise.
 
 **Governance and implementation boundary:** The user separately authorized documentation-only updates to the metric catalog proposal, decision record and this project-status document on 2026-12-13. This documentation phase records the five approved definitions and classifications only. No source mappings, calculations, resolver changes, schema/database changes, tests, normalization/observation selection, ingestion, scoring, valuation, application implementation or financial production use are authorized. Each requires separate review and explicit authorization.
+
+## 37. Approved Batch 6 — reported statement metrics and catalog reconciliation
+
+**Status (2026-12-13):** All 15 Batch 6 metrics received final user semantic approval under Architect Revision 2 on 2026-12-12, following the second independent Repository Engineer review. The review found zero material blockers. Fourteen metrics had no material blocker identified; Dividends Per Share had one accepted non-blocking clarification. The user separately authorized documentation-only updates to the three governing documents on 2026-12-13. The detailed approved semantic record is in section 47 of `docs/financial-metric-catalog-decisions.md`; the proposal catalog entries are reconciled in section 21 of `docs/financial-metric-catalog-proposal.md`.
+
+| Metric | Canonical key | Existing catalog priority | Semantic status |
+|---|---|---|---|
+| Selling, General and Administrative Expense | `sellingGeneralAdministrative` | Optional | Approved |
+| Research and Development Expense | `researchAndDevelopment` | Recommended | Approved |
+| Weighted Average Shares | `weightedAverageShares` | Recommended | Approved |
+| Investing Cash Flow | `investingCashFlow` | Optional | Approved |
+| Financing Cash Flow | `financingCashFlow` | Optional | Approved |
+| Dividends Paid | `dividendsPaid` | Recommended | Approved |
+| Dividends Per Share | `dividendsPerShare` | Optional | Approved |
+| Share Repurchases | `shareRepurchases` | Recommended | Approved |
+| Stock-Based Compensation | `stockBasedCompensation` | Recommended | Approved |
+| Total Assets | `totalAssets` | Recommended | Approved |
+| Total Liabilities | `totalLiabilities` | Recommended | Approved |
+| Total Equity | `totalEquity` | Recommended | Approved |
+| Goodwill | `goodwill` | Optional | Approved |
+| Intangible Assets | `intangibleAssets` | Optional | Approved |
+| Shares Outstanding | `sharesOutstanding` | Essential | Approved |
+
+**Accepted Dividends Per Share clarification:** Preserve denomination currency and the specific share/instrument basis. Issuer-share amounts are not presumed equivalent to depositary-receipt or other exchange-traded-instrument amounts. Equivalence or conversion requires explicit issuer-supported evidence; missing currency or instrument basis must not be inferred.
+
+### 37.1 Previously approved metrics restored to the proposal catalog
+
+The following nine metrics were already semantically approved and are now represented in the proposal's primary derived-metric catalog table. This is a completeness correction, not a new semantic approval.
+
+| Metric | Canonical key | Approved classification |
+|---|---|---|
+| Free Cash Flow Growth | `freeCashFlowGrowth` | Core |
+| Gross Profit Growth | `grossProfitGrowth` | Supporting |
+| Operating Income Growth | `operatingIncomeGrowth` | Supporting |
+| EBITDA Growth | `ebitdaGrowth` | Supporting |
+| Cash Ratio | `cashRatio` | Supporting |
+| Asset Turnover | `assetTurnover` | Core |
+| Return on Capital Employed | `returnOnCapitalEmployed` | Supporting |
+| NOPAT Change-to-Invested Capital Change Ratio | `nopatChangeToInvestedCapitalChange` | Supporting |
+| Reinvestment Rate | `reinvestmentRate` | Supporting |
+
+**Batch 7 proposal reconciliation:** The proposal's derived-metric table now reflects the final approved policies for all five Batch 7 ratios, including the annual-only Dividend Payout Ratio and the approved operand, scope, period, sign and completeness safeguards. Full semantic records remain in decision record section 46 and proposal section 20.
+
+**Preserved statuses:** WACC remains deferred; EVA and ROIC–WACC Spread remain conditional. `operatingCurrentAssets` and `operatingCurrentLiabilities` remain component concepts, not separately approved metrics. `netIncomeAttributableToParent` remains a future candidate. `leaseInclusiveTotalDebt` and `leaseInclusiveNetDebt` remain optional proposals.
+
+**Governance boundary:** Batch 6 documentation and catalog reconciliation are complete at the documentation-governance stage only. No source mappings, calculations, resolver changes, normalization/observation selection, tests, schema/database changes, ingestion, scoring, valuation, application implementation or financial production use are authorized. Each requires separate review and explicit authorization.
