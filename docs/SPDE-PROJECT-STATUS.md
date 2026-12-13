@@ -1694,15 +1694,15 @@ The measure is a methodology-defined eligible net operating reinvestment indicat
 **Governance:** This entry records semantic approval and the separately authorized documentation-only update. No mappings, parsers/resolvers, normalization or observation selection, calculations, tests, schema/database changes, ingestion, scoring, valuation, implementation or financial production use are authorized. Those require separate review and explicit authorization.
 ## 36. Approved Batch 7 — supporting derived ratios
 
-**Status (2026-12-13):** All five Batch 7 metrics received final user semantic approval following independent Repository Engineer reviews. All five classifications are Supporting. The complete approved semantic policies are recorded in section 46 of \`docs/financial-metric-catalog-decisions.md\` and summarized in section 20 of \`docs/financial-metric-catalog-proposal.md\`.
+**Status (2026-12-13):** All five Batch 7 metrics received final user semantic approval following independent Repository Engineer reviews. All five classifications are Supporting. The complete approved semantic policies are recorded in section 46 of `docs/financial-metric-catalog-decisions.md` and summarized in section 20 of `docs/financial-metric-catalog-proposal.md`.
 
 | Metric | Canonical key | Classification | Semantic status |
 |---|---|---|---|
-| Interest Coverage | \`interestCoverage\` | Supporting | Approved |
-| Dividend Payout Ratio | \`dividendPayoutRatio\` | Supporting | Approved |
-| Capital Expenditure to Revenue | \`capitalExpenditureToRevenue\` | Supporting | Approved |
-| Stock-Based Compensation to Revenue | \`stockBasedCompensationToRevenue\` | Supporting | Approved |
-| Operating Cash Flow to Net Income | \`operatingCashFlowToNetIncome\` | Supporting | Approved |
+| Interest Coverage | `interestCoverage` | Supporting | Approved |
+| Dividend Payout Ratio | `dividendPayoutRatio` | Supporting | Approved |
+| Capital Expenditure to Revenue | `capitalExpenditureToRevenue` | Supporting | Approved |
+| Stock-Based Compensation to Revenue | `stockBasedCompensationToRevenue` | Supporting | Approved |
+| Operating Cash Flow to Net Income | `operatingCashFlowToNetIncome` | Supporting | Approved |
 
 **Core methodology safeguards:** Each ratio uses only its approved canonical operands and cannot expand an operand's scope, period, sign, aggregation, transformation or derivation policy. Interest Coverage requires evidence that Operating Income is before and does not already include the same gross Interest Expense used as its denominator. Dividend Payout Ratio is annual-only and requires eligible cash dividends with evidence-supported positive economic magnitude, non-overlapping aggregation and consolidated Net Income including NCI where applicable. Capital Expenditure to Revenue uses gross eligible PP&E cash spending and canonical Revenue; any CapEx sign treatment or standalone-quarter derivation must already be permitted by the approved CapEx policy. Stock-Based Compensation to Revenue requires a complete canonical recognized compensation-expense observation; no construction from partial functional/award components or substitution of cash-flow add-backs is permitted. Operating Cash Flow to Net Income requires complete consolidated OCF and compatible Net Income; the ratio creates no issuer-level OCF exception. Signed operands, exact period boundaries, scope, operations presentation, currency/units, source revisions, evidence, authorized transformations and formula lineage remain preserved. Missing is not zero; unsupported reconstruction, blanket ABS(), automatic reversal, hidden normalization, double counting, incompatible period mixing, annualization and TTM are prohibited unless a metric's approved policy expressly states otherwise.
 
