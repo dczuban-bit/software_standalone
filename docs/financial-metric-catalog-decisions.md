@@ -892,7 +892,7 @@ Approved CapEx, canonical D&A, Operating NWC, Invested Capital, NOPAT, ROCE and 
 **Approval provenance:** On 2026-12-12, the Repository Engineer independently reviewed the revised definition, confirmed Findings D and E resolved, identified no remaining substantive blockers and recommended final approval. The user granted final semantic approval and separately authorized this documentation-only update.
 ## 46. Approved Batch 7 — supporting derived-ratio semantic policies
 
-**Status (2026-12-13):** All five metrics below received final user semantic approval after independent Repository Engineer review. Each is classified Supporting. The approved policies are semantic definitions; they do not authorize mappings, calculations, resolver changes, schema/database changes, tests, scoring, valuation, application implementation or financial production use.
+**Status (2026-12-13):** All five metrics below received final user semantic approval after independent Repository Engineer review. The separately authorized documentation-only updates to the proposal, decision record and project-status document are complete and verified on `main`. Each is classified Supporting. The approved policies are semantic definitions; they do not authorize mappings, calculations, resolver changes, schema/database changes, tests, scoring, valuation, application implementation or financial production use.
 
 ### 46.1 Interest Coverage (`interestCoverage`) — Supporting
 
